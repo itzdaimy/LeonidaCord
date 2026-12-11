@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Windows x64 installers
+    runs-on: windows-2025
+    steps:
+      - name: Check out LeonidaCord
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Match the tag to the installer version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = Select-String -Path installer/LeonidaCord.iss -Pattern '^AppVersion=(.+)$'
+          if (-not $version) {
+            throw 'AppVersion is missing from installer/LeonidaCord.iss.'
+          }
+          $expected = 'v' + $version.Matches[0].Groups[1].Value.Trim()
+          if ($env:GITHUB_REF_NAME -cne $expected) {
+            throw "Tag $env:GITHUB_REF_NAME does not match installer version $expected."
+          }
+
+      - name: Check out VISE 0.4.0 SDK headers
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: letilav0/VISE
+          ref: 2f4381534b6f142341bb7283e406e90b96cc3905 # v0.4.0
+          path: dependencies/vise
+          sparse-checkout: sdk/include
+          persist-credentials: false
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup --version=6.6.1 --yes --no-progress
+
+      - name: Build basic installer
+        run: .\build.bat
+
+      - name: Build installer with the VISE add-on
+        run: .\build.bat (Join-Path $env:GITHUB_WORKSPACE 'dependencies/vise/sdk')
+
+      - name: Check build outputs
+        run: |
+          foreach ($file in @('bin/LeonidaCord-Basic-Setup.exe', 'bin/LeonidaCord-Setup.exe', 'bin/build/Release/LeonidaCordVise.asi')) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Missing build output: $file"
+            }
+          }
+          .\bin\build-basic\Release\LeonidaCordPresence.exe --help
+
+      - name: Upload installers
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: LeonidaCord-Windows-x64
+          path: |
+            bin/LeonidaCord-Basic-Setup.exe
+            bin/LeonidaCord-Setup.exe
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14

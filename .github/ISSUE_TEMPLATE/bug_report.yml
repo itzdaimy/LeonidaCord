@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a problem with LeonidaCord
+body:
+  - type: markdown
+    attributes:
+      value: Remove personal paths and account details from logs. Use the private reporting instructions in SECURITY.md for vulnerabilities.
+  - type: input
+    id: version
+    attributes:
+      label: LeonidaCord version or commit
+      description: Include the setup filename if you installed from a release.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows, LarpCity, and GTA VI versions
+      description: The first line of LarpCity's BUILD.txt identifies the runner build.
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Launcher profile
+      options:
+        - Series X
+        - Series S
+        - Both
+        - Setup or build only
+  - type: input
+    id: settings
+    attributes:
+      label: VISE version and LeonidaCord settings
+      placeholder: "Stock LarpCity, image = cover, text = off"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant log excerpt
+      description: The troubleshooting guide lists the companion and setup log locations.
+      render: text
