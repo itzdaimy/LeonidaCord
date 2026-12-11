@@ -45,8 +45,22 @@ jobs:
           sparse-checkout: sdk/include
           persist-credentials: false
 
-      - name: Install Inno Setup 6
-        run: choco install innosetup --version=6.6.1 --yes --no-progress
+      - name: Ensure Inno Setup 6 is available
+        run: |
+          $compilerPaths = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          )
+          if ((Test-Path -LiteralPath $compilerPaths -PathType Leaf) -contains $true) {
+            Write-Output 'Using the installed Inno Setup 6 compiler.'
+            exit 0
+          }
+
+          choco install innosetup --version=6.7.1 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Test-Path -LiteralPath $compilerPaths -PathType Leaf) -notcontains $true) {
+            throw 'Inno Setup 6 compiler was not found after installing it.'
+          }
 
       - name: Build basic installer
         run: .\build.bat
