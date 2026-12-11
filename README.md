@@ -1,4 +1,4 @@
-# LeonidaCord
+# <img src="documentation/images/Logo.png" alt="" width="48" height="48" align="middle"> LeonidaCord
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -8,6 +8,13 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 - Restores the same session timer if you restart Discord while playing.
 - Lets you switch between two images in `leonidacord.ini`.
 - Can show an extra line such as **Driving in Vice City** with the optional VISE add-on.
+
+## Discord preview
+
+| Artwork options | Optional gameplay text |
+| --- | --- |
+| ![Discord activity with the default GTA VI cover artwork](documentation/images/showcase/cover1.png) | ![Discord activity showing Driving in Vice City](documentation/images/showcase/driving_vc.png) |
+| ![Discord activity with the alternate VI logo artwork](documentation/images/showcase/cover2.png) | ![Discord activity showing Walking in Vice City](documentation/images/showcase/walking_vc.png) |
 
 ## Requirements
 
