@@ -72,6 +72,7 @@ An SDK-free build produces the companion and a standalone Discord test tool. Pas
 | [Gameplay text with VISE](documentation/VISE.md) | The optional add-on, compatibility, and movement and region detection |
 | [Building and testing](documentation/building-and-testing.md) | Build variants, the Discord test tool, and release checks |
 | [Troubleshooting](documentation/troubleshooting.md) | Missing presence, artwork, gameplay text, and setup errors |
+| [Changelog](CHANGELOG.md) | Changes by version |
 
 See [Contributing](CONTRIBUTING.md) to report bugs or propose changes. Use [Security](SECURITY.md) for private vulnerability reports.
 
