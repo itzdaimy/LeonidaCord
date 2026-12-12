@@ -1,6 +1,6 @@
 # Gameplay text with VISE
 
-The optional VISE add-on adds movement and an approximate region to your Discord card, for example **Driving in Vice City**. Base Rich Presence works with stock LarpCity.
+The optional VISE add-on adds gameplay text to your Discord card, such as **Cycling in Vice City**, **Loading**, or **In a cutscene**. Base Rich Presence works with stock LarpCity.
 
 ## Enable gameplay text
 
@@ -14,9 +14,11 @@ Set `text = off` and relaunch LarpCity to hide the extra line. Stock LarpCity le
 
 When `text = on`, the companion creates a small shared memory mapping for the runner's process ID. The add-on opens that mapping on a VISE script tick, at most once per second. It skips gameplay queries when the mapping is absent.
 
-The add-on checks that the game screen is faded in and that a valid player character exists. It uses read-only VISE queries to tell driving from riding as a passenger, recognize swimming, and distinguish standing, walking, and running by on-foot speed. It compares world coordinates with broad boundaries for Vice City, Vice Beach or the Keys, the South Coast, Port Gellhorn, and the Leonida Highlands. With a valid movement but an unknown region, Discord can show just the movement.
+The add-on checks read-only loading screen and cutscene flags first. When either is active, it sends a generic label by itself. These labels depend on VISE being able to sample during the transition.
 
-The shared value contains a movement code, a region code, and a timestamp. The companion discards samples older than five seconds and spaces out changes to the activity details. Raw coordinates stay in the runner. See [the add-on source](https://github.com/itzdaimy/LeonidaCord/blob/main/src/vise_gameplay.cpp) and [the shared value format](https://github.com/itzdaimy/LeonidaCord/blob/main/src/gameplay_activity.h).
+During gameplay, the add-on checks that the screen is faded in and that a valid player character exists. It distinguishes driving from riding as a passenger and recognizes motorcycles, bicycles, boats, and aircraft from the vehicle class. Aircraft report **Flying** when airborne and **In an aircraft** on the ground. The add-on recognizes swimming and uses on-foot speed to distinguish standing, walking, and running. It compares world coordinates with broad boundaries for Vice City, Vice Beach or the Keys, the South Coast, Port Gellhorn, and the Leonida Highlands. With an unknown region, Discord can show just the movement.
+
+The shared value contains a gameplay state code, a region code, and a timestamp. The companion discards samples older than five seconds and spaces out changes to the activity details. Raw coordinates stay in the runner. See [the add-on source](https://github.com/itzdaimy/LeonidaCord/blob/main/src/vise_gameplay.cpp) and [the shared value format](https://github.com/itzdaimy/LeonidaCord/blob/main/src/gameplay_activity.h).
 
 ## Build and compatibility
 
@@ -24,7 +26,7 @@ Pass the VISE SDK to `build.bat` to compile the add-on. See [Building and testin
 
 The add-on uses the VISE host ABI, script tick capability, and gameplay natives for GTA VI 1.0.2.1. When updating that combination, verify that VISE loads the plugin, movement states still match gameplay, and region boundaries still make sense. The base companion only needs the supported LarpCity launch flow.
 
-The existing add-on loaded under VISE 0.4.0 on GTA VI 1.0.2.1 with LarpCity v1.3.1-rc.1 Windows NVIDIA, Series X. All ten gameplay native hashes match the release's native map. Live Discord movement and region updates still need verification.
+The add-on previously loaded under VISE 0.4.0 on GTA VI 1.0.2.1 with LarpCity v1.3.1-rc.1 Windows NVIDIA, Series X. Live Discord updates for the expanded labels and loading-screen coverage still need verification.
 
 ## Attribution
 

@@ -27,6 +27,6 @@ A fork with its own artwork can register its own Discord application, upload the
 | Mode | Activity fields |
 | --- | --- |
 | Default | Game title, session start time, and artwork key |
-| Gameplay text enabled and available | The same fields plus a movement label and, when detected, an approximate in-game region |
+| Gameplay text enabled and available | The same fields plus a generic session label, or a movement label with an approximate region when detected |
 
-The add-on uses coordinates inside the runner to choose a region. The companion receives only the resulting movement, region, and a local freshness timestamp. The activity sends text such as `Walking in Vice City`. Exact coordinates, mission data, and character identities are outside the activity fields. Discord's activity sharing settings control who can see your activity. [Gameplay text](VISE.md) · [Discord IPC](how-it-works.md#discord-ipc)
+The add-on uses coordinates inside the runner to choose a region. The companion receives only the gameplay state, region, and a local freshness timestamp. The activity sends text such as `Walking in Vice City` or `In a cutscene`. Exact coordinates, mission data, and character identities are outside the activity fields. Discord's activity sharing settings control who can see your activity. [Gameplay text](VISE.md) · [Discord IPC](how-it-works.md#discord-ipc)

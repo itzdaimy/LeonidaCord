@@ -24,7 +24,7 @@ using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
 using leonidacord::DiscordPresence;
 using leonidacord::GameplayActivity;
-using leonidacord::Movement;
+using leonidacord::GameplayState;
 using leonidacord::PublishResult;
 using leonidacord::Region;
 
@@ -192,13 +192,20 @@ std::optional<Runner> waitForRunner(HANDLE launcher, DWORD launcherId,
 
 std::string gameplayDetails(GameplayActivity activity) {
     std::string_view movement;
-    switch (activity.movement) {
-    case Movement::OnFoot: movement = "On foot"; break;
-    case Movement::Walking: movement = "Walking"; break;
-    case Movement::Running: movement = "Running"; break;
-    case Movement::Driving: movement = "Driving"; break;
-    case Movement::Passenger: movement = "Riding as a passenger"; break;
-    case Movement::Swimming: movement = "Swimming"; break;
+    switch (activity.state) {
+    case GameplayState::OnFoot: movement = "On foot"; break;
+    case GameplayState::Walking: movement = "Walking"; break;
+    case GameplayState::Running: movement = "Running"; break;
+    case GameplayState::Driving: movement = "Driving"; break;
+    case GameplayState::Passenger: movement = "Riding as a passenger"; break;
+    case GameplayState::Swimming: movement = "Swimming"; break;
+    case GameplayState::Motorcycling: movement = "Riding a motorcycle"; break;
+    case GameplayState::Cycling: movement = "Cycling"; break;
+    case GameplayState::Boating: movement = "Boating"; break;
+    case GameplayState::Flying: movement = "Flying"; break;
+    case GameplayState::InAircraft: movement = "In an aircraft"; break;
+    case GameplayState::Loading: return "Loading";
+    case GameplayState::Cutscene: return "In a cutscene";
     default: return {};
     }
 

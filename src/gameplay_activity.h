@@ -6,11 +6,28 @@
 
 namespace leonidacord {
 
-enum class Movement : unsigned { Unknown, OnFoot, Walking, Running, Driving, Passenger, Swimming };
+enum class GameplayState : unsigned {
+    Unknown,
+    OnFoot,
+    Walking,
+    Running,
+    Driving,
+    Passenger,
+    Swimming,
+    Motorcycling,
+    Cycling,
+    Boating,
+    Flying,
+    InAircraft,
+    Loading,
+    Cutscene,
+};
+static_assert(static_cast<unsigned>(GameplayState::Cutscene) <= 0xF);
+
 enum class Region : unsigned { Unknown, ViceCity, ViceBeachOrKeys, SouthCoast, PortGellhorn, Highlands };
 
 struct GameplayActivity {
-    Movement movement = Movement::Unknown;
+    GameplayState state = GameplayState::Unknown;
     Region region = Region::Unknown;
 
     bool operator==(const GameplayActivity&) const = default;
@@ -22,7 +39,7 @@ inline void gameplayMappingName(wchar_t (&name)[64], DWORD runnerPid) {
 
 inline LONG64 packGameplay(GameplayActivity activity, ULONGLONG sampledAt) {
     return static_cast<LONG64>((sampledAt << 8) | (static_cast<unsigned>(activity.region) << 4) |
-                               static_cast<unsigned>(activity.movement));
+                               static_cast<unsigned>(activity.state));
 }
 
 inline GameplayActivity readGameplay(volatile LONG64* sample) {
@@ -34,7 +51,7 @@ inline GameplayActivity readGameplay(volatile LONG64* sample) {
     if (!sampledAt || GetTickCount64() - sampledAt > 5000) {
         return {};
     }
-    return {static_cast<Movement>(value & 0xF), static_cast<Region>((value >> 4) & 0xF)};
+    return {static_cast<GameplayState>(value & 0xF), static_cast<Region>((value >> 4) & 0xF)};
 }
 
 }  // namespace leonidacord

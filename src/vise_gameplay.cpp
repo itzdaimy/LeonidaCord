@@ -9,10 +9,19 @@
 namespace {
 
 using leonidacord::GameplayActivity;
-using leonidacord::Movement;
+using leonidacord::GameplayState;
 using leonidacord::Region;
 using vise::game::NativeInvoker;
 namespace natives = vise::natives;
+
+// GTA VI 1.0.2.1 eVehicleClass table.
+enum class VehicleClass : std::int32_t {
+    Motorcycle = 8,
+    Bicycle = 13,
+    Boat = 14,
+    Helicopter = 15,
+    Plane = 16,
+};
 
 vise_handle_t tick{};
 ULONGLONG nextSample = 0;
@@ -36,40 +45,64 @@ Region findRegion(vise::Vec3 position) {
     return y >= 2400.0f ? Region::Highlands : Region::ViceCity;
 }
 
-Movement findMovement(NativeInvoker native, vise::NativeHandle ped) {
+GameplayState findDrivingState(NativeInvoker native, vise::NativeHandle vehicle) {
+    const auto vehicleClass = native.try_call<std::int32_t>(natives::VEHICLE::GET_VEHICLE_CLASS, vehicle);
+    switch (static_cast<VehicleClass>(vehicleClass.value_or(-1))) {
+    case VehicleClass::Motorcycle: return GameplayState::Motorcycling;
+    case VehicleClass::Bicycle: return GameplayState::Cycling;
+    case VehicleClass::Boat: return GameplayState::Boating;
+    case VehicleClass::Helicopter:
+    case VehicleClass::Plane:
+        return native.call<bool>(natives::ENTITY::IS_ENTITY_IN_AIR, vehicle)
+            ? GameplayState::Flying : GameplayState::InAircraft;
+    default: return GameplayState::Driving;
+    }
+}
+
+GameplayState findMovement(NativeInvoker native, vise::NativeHandle ped) {
     const auto inVehicle = native.try_call<bool>(natives::PED::IS_PED_IN_ANY_VEHICLE,
                                                  ped, false, false, false);
     if (!inVehicle) {
-        return Movement::Unknown;
+        return GameplayState::Unknown;
     }
     if (*inVehicle) {
         const auto vehicle = native.call<vise::NativeHandle>(natives::PED::GET_VEHICLE_PED_IS_USING,
                                                              ped, false);
         if (!vehicle.valid()) {
-            return Movement::Unknown;
+            return GameplayState::Unknown;
         }
         const auto driver = native.try_call<vise::NativeHandle>(natives::VEHICLE::GET_PED_IN_VEHICLE_SEAT,
                                                                 vehicle, std::int32_t{-1});
         if (!driver) {
-            return Movement::Unknown;
+            return GameplayState::Unknown;
         }
-        return driver->lo == ped.lo && driver->hi == ped.hi ? Movement::Driving : Movement::Passenger;
+        if (driver->lo != ped.lo || driver->hi != ped.hi) {
+            return GameplayState::Passenger;
+        }
+        return findDrivingState(native, vehicle);
     }
     if (native.call<bool>(natives::PED::IS_PED_SWIMMING, ped)) {
-        return Movement::Swimming;
+        return GameplayState::Swimming;
     }
     if (!native.call<bool>(natives::PED::IS_PED_ON_FOOT, ped)) {
-        return Movement::Unknown;
+        return GameplayState::Unknown;
     }
     const auto speed = native.call<float>(natives::ENTITY::GET_ENTITY_SPEED, ped);
     if (speed >= 2.5f) {
-        return Movement::Running;
+        return GameplayState::Running;
     }
-    return speed >= 0.3f ? Movement::Walking : Movement::OnFoot;
+    return speed >= 0.3f ? GameplayState::Walking : GameplayState::OnFoot;
 }
 
 GameplayActivity sampleGameplay(const vise_host_api_v1* host) {
     const NativeInvoker native(host);
+    if (native.call<bool>(natives::DLC::GET_IS_INITIAL_LOADING_SCREEN_ACTIVE) ||
+        native.call<bool>(natives::DLC::GET_IS_LOADING_SCREEN_ACTIVE)) {
+        return {GameplayState::Loading};
+    }
+    if (native.call<bool>(natives::ANIMSCENE::_IS_CUTSCENE_PLAYING)) {
+        return {GameplayState::Cutscene};
+    }
     if (!native.call<bool>(natives::CAMERA::IS_SCREEN_FADED_IN)) {
         return {};
     }
@@ -77,12 +110,12 @@ GameplayActivity sampleGameplay(const vise_host_api_v1* host) {
     if (!ped.valid() || !native.call<bool>(natives::ENTITY::DOES_ENTITY_EXIST, ped)) {
         return {};
     }
-    const auto movement = findMovement(native, ped);
-    if (movement == Movement::Unknown) {
+    const auto state = findMovement(native, ped);
+    if (state == GameplayState::Unknown) {
         return {};
     }
     const auto coords = native.try_call<vise::Vec3>(natives::ENTITY::GET_ENTITY_COORDS, ped, true);
-    return {movement, coords ? findRegion(*coords) : Region::Unknown};
+    return {state, coords ? findRegion(*coords) : Region::Unknown};
 }
 
 void VISE_CALL onTick(void* user, double) {
@@ -114,7 +147,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     if (!host->unregister_tick || !host->invoke_native || !api.has_capability("script_tick")) {
         return VISE_ERR_NOT_SUPPORTED;
     }
-    if (const auto status = vise::fill_info(info, "LeonidaCord", "1.0.0", "LeonidaCord"); status != VISE_OK) {
+    if (const auto status = vise::fill_info(info, "LeonidaCord", "1.0.3", "LeonidaCord"); status != VISE_OK) {
         return status;
     }
     leonidacord::gameplayMappingName(mappingName, GetCurrentProcessId());
