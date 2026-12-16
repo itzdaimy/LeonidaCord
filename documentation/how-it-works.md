@@ -21,7 +21,7 @@ flowchart TD
 5. While the runner is alive, the companion publishes activity and retries when Discord is unavailable. Reconnects and gameplay text updates reuse the runner's original start timestamp.
 6. When the runner exits, the companion requests an activity clear if it has an open, ready Discord connection, briefly processes replies, and exits.
 
-Vodka loads `LeonidaCordVodka.dll` for game execution through its native mod loader. The DLL starts the companion with the runner's PID, creation time, and executable path. The companion verifies that process and uses the same Discord session lifecycle, including gameplay samples from the optional VISE add-on when `text = on`. [Vodka launch code](https://github.com/skuza-oss/vodka/blob/v0.7.0/apps/larp/src/main.rs#L266-L294)
+Vodka loads `LeonidaCordVodka.dll` for game execution through its native mod loader. The DLL starts the companion with the runner's PID, creation time, and executable path. The companion verifies that process and uses the same Discord session lifecycle, including gameplay samples from the optional VISE add-on when `text = on`. [Vodka launch code](https://github.com/skuza-oss/vodka/blob/v0.7.6/apps/larp/src/main.rs#L345-L360)
 
 ## Discord IPC
 

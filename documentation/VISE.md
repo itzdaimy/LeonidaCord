@@ -24,11 +24,11 @@ The add-on uses broad boundaries for Vice City, Vice Beach or the Keys, the Sout
 
 Pass the VISE SDK to `build.bat` to compile the add-on. See [Building and testing](https://github.com/itzdaimy/LeonidaCord/blob/main/documentation/building-and-testing.md#build-variants) for the paths and outputs.
 
-The add-on uses the VISE host ABI, script tick capability, and gameplay natives for GTA VI 1.0.2.1. When updating that combination, verify that VISE loads the plugin, movement states still match gameplay, and region boundaries still make sense.
+The add-on uses the VISE host ABI, script tick capability, and gameplay natives for GTA VI 1.0.2.1. The existing add-on continues to work with VISE v0.6.2 and earlier compatible VISE versions. [VISE v0.6.2 release](https://github.com/letilav0/VISE/releases/tag/v0.6.2)
 
-The add-on previously loaded under VISE 0.4.0 on GTA VI 1.0.2.1 with LarpCity v1.3.1-rc.1 Windows NVIDIA, Series X. The expanded sampler was checked with simulated gameplay and mock Discord IPC. Live gameplay and desktop rendering still need verification.
+On Vodka, use the Windows VISE layout with `vise_core.dll` beside `vodka.exe`.
 
-Vodka 0.7.0 gameplay support targets the Windows VISE layout with `vise_core.dll` beside `vodka.exe` and `.asi` add-ons in `plugins`. The integration was checked with a simulated runner and VISE host. Live gameplay on Vodka is pending.
+The bundled installer ships an add-on built with the VISE v0.4.0 SDK for ABI 1.1 compatibility. If you build with the v0.6.2 SDK, the resulting add-on requires VISE ABI 1.7 or later within ABI major version 1. [Build workflow](https://github.com/itzdaimy/LeonidaCord/blob/main/.github/workflows/build.yml)
 
 ## Attribution
 

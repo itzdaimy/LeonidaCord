@@ -13,7 +13,7 @@ Double-click `bin\leonidacord-doctor.exe` inside the LarpCity folder you selecte
 | Symptom | What to check |
 | --- | --- |
 | Setup asks for a different folder | Select the LarpCity folder with `series-x.cmd`, `series-s.cmd`, `bin\launch.ps1`, and `bin\larp.exe`. |
-| Setup says the launchers lack the expected hook | Try the stock LarpCity v1.3.1-rc.1 Windows NVIDIA launchers. Setup expects both profiles to use the `user.ps1` hook before starting the runner. |
+| Setup says the launchers lack the expected hook | Use the stock Windows LarpCity launchers from your installation. Setup expects both profiles to use the `user.ps1` hook before starting the runner. |
 | No activity shows in Discord | Open the desktop app and check activity sharing. Start the game with `series-x.cmd` or `series-s.cmd` from the folder you selected in setup. The companion log shows whether it attached to the runner and whether Discord acknowledged the activity. |
 | The game opens, but there's no companion log | Confirm the LeonidaCord block is present in the selected folder's `user.ps1`. Close the game and rerun setup for that folder if the block is missing. |
 | The selected image did not apply | Check that you edited the selected LarpCity folder's `leonidacord.ini`. Leave one active `image` line and relaunch LarpCity. Valid keys are `cover` and `cover2`. |

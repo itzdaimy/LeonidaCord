@@ -50,7 +50,7 @@ The arguments are the Discord application ID, artwork key, and duration in secon
 
 ## Manual checklist
 
-Use a disposable LarpCity installation for setup tests. Record the LeonidaCord build and setup variant, the LarpCity version from `BUILD.txt`, the Series X or Series S launcher, the GTA VI build, and the VISE version or its absence.
+Use disposable launcher installations for setup tests. Record the LeonidaCord build and setup variant, the LarpCity build from `BUILD.txt` or the Vodka version, the Series X or Series S profile, the GTA VI build, and the VISE version or its absence.
 
 | Area | Verify |
 | --- | --- |
@@ -59,13 +59,13 @@ Use a disposable LarpCity installation for setup tests. Record the LeonidaCord b
 | Artwork | Switch between `cover` and `cover2` and relaunch after each edit. Try an invalid key and confirm it falls back to `cover`. |
 | Optional add-on | With a compatible VISE setup, enable `text`, relaunch, and compare the line while walking and driving. Check that missing or stale data clears the line while base presence continues. Set `text = off` and check after relaunch. |
 | Setup lifecycle | Install, repair, move to another test folder, and uninstall. Verify the installer manages its own hook and add-on, preserves edits to `leonidacord.ini`, and leaves existing personal script content and other plugins in place. |
-| Vodka | Select Vodka alone, then select both launchers with separate folders. In a disposable Vodka installation, check that shader preparation leaves Discord idle, Play starts presence, and quitting clears it. Disable the mod in Vodka and verify that reinstall preserves the disabled state and uninstall removes the managed files. Record the Vodka version, game build, and console profile. |
+| Vodka | Select Vodka alone, then select both launchers with separate folders. In a disposable Vodka installation, check that shader preparation leaves Discord idle, Play starts presence, and quitting clears it. Disable the mod in Vodka and verify that reinstall preserves the disabled state and uninstall removes the managed files. |
 | Doctor | Run the installed doctor from `Larp\bin`, remove a managed test file and repair it, test Discord, and open the report ZIP. Verify the archive contains check results and recognized event summaries. |
 | Older settings | Run setup over a customized INI and check that it appends the missing options and explanations after the original contents. Verify that an existing `text = on` or `text = off` choice still applies. Rerun setup and verify that the INI is byte-for-byte identical. |
 
 ## Package a release
 
-The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. The bundled build uses the SDK headers pinned to the official VISE v0.4.0 release commit. [VISE v0.4.0](https://github.com/letilav0/VISE/releases/tag/v0.4.0)
+The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. The bundled installer uses SDK headers pinned to VISE v0.4.0 for ABI 1.1 compatibility. CI also compiles `LeonidaCordVise` against the pinned VISE v0.6.2 SDK in a separate build directory. [VISE v0.4.0](https://github.com/letilav0/VISE/releases/tag/v0.4.0) · [VISE v0.6.2](https://github.com/letilav0/VISE/releases/tag/v0.6.2)
 
 Set `AppVersion` in [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss) and run the applicable manual checks before tagging. Give the release a matching level-two heading in [`CHANGELOG.md`](../CHANGELOG.md), such as `## v1.0.4 (2026-12-13)`, and push the matching tag `v1.0.4`. The [Release workflow](../.github/workflows/release.yml) reads that section from the tagged commit and attaches both installers to the GitHub release.
 
