@@ -9,7 +9,7 @@ Setup installs LeonidaCord for the current Windows user. Select **Larp**, **Vodk
 | `%LOCALAPPDATA%\Programs\LeonidaCord\LeonidaCord.exe` | Background companion |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\manage-hook.ps1` | Integration tool used by the uninstaller |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\larp-install.json` | Records the selected LarpCity folder and which integration files setup manages |
-| `%LOCALAPPDATA%\Programs\LeonidaCord\vodka-install.json` | Records the selected Vodka folder and its managed mod files |
+| `%LOCALAPPDATA%\Programs\LeonidaCord\vodka-install.json` | Records the selected Vodka folder and its managed files |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\LeonidaCord.log` | Companion log, created during a launch |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\leonidacord.example.ini` | Full [configuration example](../installer/leonidacord.example.ini) with defaults and instructions |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\repair\` | Local copies of the files the doctor can restore |
@@ -19,6 +19,7 @@ Setup installs LeonidaCord for the current Windows user. Select **Larp**, **Vodk
 | `<LarpCity>\bin\plugins\LeonidaCordVise.asi` | Optional add-on installed by bundled setup, even on stock LarpCity |
 | `<Vodka>\mods\LeonidaCordVodka.dll` | Native mod that starts the companion when you press Play |
 | `<Vodka>\mods\LeonidaCordVodka.ini` | Setup-managed location of the companion |
+| `<Vodka>\leonidacord-doctor.exe` | Console diagnostics, repair, Discord test, and support reports |
 | `<Vodka>\plugins\LeonidaCordVise.asi` | Optional gameplay add-on for VISE, installed by bundled setup |
 | `<Vodka>\leonidacord.ini` | Artwork and gameplay text settings |
 
@@ -26,11 +27,11 @@ Setup uses LarpCity's `user.ps1` hook. The stock launchers, LarpCity's `options.
 
 ## Repair, update, or move
 
-Close GTA VI and run **Repair** in the [doctor](troubleshooting.md#leonidacord-doctor) to restore LeonidaCord in the same folder. Use setup to update LeonidaCord or move it to another LarpCity folder. Setup removes the managed hook, doctor, and add-on from the previous folder. Each folder keeps its own INI, so copy your settings from the previous one if you want to carry them over.
+Close GTA VI and run **Repair** in the doctor to restore LeonidaCord in the same folder. To update LeonidaCord or move either integration, run Setup. Setup removes its managed files from the previous launcher folder. Each launcher folder keeps its own INI. [LeonidaCord Doctor](troubleshooting.md#leonidacord-doctor)
 
 The bundled setup creates `bin\plugins` when needed. It tracks the add-on by SHA-256 and preserves an existing same-named plugin whose contents match neither the prior managed copy nor the new payload. A basic setup run in the same folder can retain an add-on from a previous bundled installation.
 
-Run setup again to repair, update, or move the Vodka integration. The mod appears in Vodka's **Mods** page, where you can enable or disable it. Setup preserves that choice. Clear a launcher checkbox when rerunning Setup to remove its integration.
+The mod appears in Vodka's **Mods** page, where you can enable or disable it. Setup and Doctor preserve that choice. Clear a launcher checkbox when rerunning Setup to remove its integration.
 
 ## Uninstall
 
@@ -40,7 +41,7 @@ Run setup again to repair, update, or move the Vodka integration. The mod appear
 
 Uninstall removes the managed block in `user.ps1` and keeps your own script content. It can remove `user.ps1` if setup created it and the managed block is all it contains. It removes the doctor and add-on if their contents still match setup's record, and removes `bin\plugins` if setup created it and it is empty.
 
-For Vodka, uninstall removes the startup DLL, its companion-path INI, and the optional gameplay add-on when they match setup's record. It removes `mods` and `plugins` if setup created them and they are empty.
+For Vodka, uninstall removes Doctor, the startup DLL, its companion-path INI, and the optional gameplay add-on when they match setup's record. It removes `mods` and `plugins` if setup created them and they are empty.
 
 ## How setup handles file changes
 

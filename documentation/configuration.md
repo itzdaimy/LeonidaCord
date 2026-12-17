@@ -6,8 +6,8 @@ Edit `leonidacord.ini` beside LarpCity's `options.ini` or beside `vodka.exe`. Sa
 
 | Setting | Values and defaults |
 | --- | --- |
-| `image` | `cover` by default, `cover2` for the alternate image, or `off` to hide the artwork. |
-| `game_profile` | `off` by default. Set to `on` to try the GTA VI catalog ID for Discord's built-in Game Profile. |
+| `game_profile` | `on` by default. Click the GTA VI title to open Discord's Game Profile. Set to `off` for the standard LeonidaCord card. |
+| `console` | `xbox` by default. Use `ps5` or `ps` for PlayStation artwork with the Game Profile. |
 | `timer` | `on` by default. Set to `off` to hide elapsed time. |
 | `text` | `off` by default. Set to `on` to share gameplay with the optional [VISE add-on](VISE.md). |
 | `show_location`, `show_wanted`, `show_character`, `show_speed` | Each defaults to `on` when gameplay text is enabled. Set any to `off` to hide that information. |
@@ -46,12 +46,14 @@ state_format = {wanted}
 
 Discord receives the game title and any enabled artwork, timer, and formatted gameplay fields. Loading, cutscenes, and incapacitation use generic labels. The VISE add-on uses world coordinates to choose an approximate region within the runner. Discord receives only the resulting region wording you enable. Discord's activity sharing settings control who can see your activity. [Gameplay text](VISE.md) · [Discord IPC](how-it-works.md#discord-ipc)
 
-## Where the artwork comes from
-
-`cover` and `cover2` are artwork keys on LeonidaCord's Discord application (`1580938487501168728`). Discord resolves the selected key when it renders the card.
-
-A fork with its own artwork can register its own Discord application, upload the assets there, and update the application ID in [`src/larp_presence.cpp`](../src/larp_presence.cpp) and the companion mutex in [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss). Use an independent installer AppId and install directory if the fork needs to install alongside LeonidaCord. [Testing a custom asset key](building-and-testing.md#test-discord-without-the-game)
-
 ## Discord Game Profile
 
-Set `game_profile = on` and relaunch to try Discord's GTA VI catalog ID. Depending on the client, the game title or icon can open Discord's built-in Game Profile. Discord chooses the artwork in this mode. If Discord rejects the catalog activity, LeonidaCord uses its own application and your `image` setting for the rest of the session. [Discord Game Profile overview](https://discord.com/blog/discord-update-june-25-2026-changelog)
+The Xbox setting uses Discord's default GTA VI catalog icon. The PS5 setting uses the PlayStation artwork from native console activity. Both use the same GTA VI catalog application ID so the game title can open the Game Profile.
+
+If Discord rejects the catalog activity, LeonidaCord uses its standard card for the rest of the session. Existing active settings keep their values on reinstall. An INI without an active `game_profile` setting uses the new default.
+
+## Where the artwork comes from
+
+The standard LeonidaCord card uses the `cover` asset on the LeonidaCord application (`1580938487501168728`). An existing `image = cover2` or `image = off` entry still applies to this card. `image = off` omits custom artwork.
+
+A fork with its own artwork can register its own Discord application, upload the assets there, and update the application ID in [`src/presence_settings.h`](../src/presence_settings.h), Doctor's fallback in [`scripts/leonidacord-doctor.ps1`](../scripts/leonidacord-doctor.ps1), and the companion mutex in [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss). Use an independent installer AppId and install directory if the fork needs to install alongside LeonidaCord. [Testing a custom asset key](building-and-testing.md#test-discord-without-the-game)

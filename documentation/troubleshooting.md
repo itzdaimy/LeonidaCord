@@ -2,10 +2,11 @@
 
 ## LeonidaCord Doctor
 
-Double-click `bin\leonidacord-doctor.exe` inside the LarpCity folder you selected in setup. Both installers include it. The doctor checks the launchers, startup hook, companion, settings, VISE files when relevant, and the local Discord connection. A recent Discord acknowledgement means Discord accepted the activity. Check your profile and Discord's activity sharing settings to see whether it is visible.
+Double-click `bin\leonidacord-doctor.exe` in your LarpCity folder or `leonidacord-doctor.exe` beside `vodka.exe`. Doctor checks the LarpCity hook or Vodka startup mod, the companion, settings, VISE files when relevant, and the local Discord connection. Check your profile to see how Discord displays the activity.
 
-- **Test Discord** publishes a test card for eight seconds and then clears it. Close GTA VI before running the test.
-- **Repair** restores the companion and managed startup block, adds missing default settings, and restores the add-on if your installed setup includes it. It keeps existing INI choices, personal hook code, and unrelated plugins. Close GTA VI first. Use setup to move LeonidaCord to a different LarpCity folder.
+- **Test Discord** publishes a test card using the selected Game Profile and artwork settings for eight seconds, then clears it. Close GTA VI before running the test.
+- **Repair** restores the companion, the selected launcher's managed integration, and the optional add-on from the installed setup. It adds missing settings and keeps existing choices. Close GTA VI before running Repair.
+- **Restore default settings** replaces the selected launcher's `leonidacord.ini` with the installer defaults. Confirm the reset in Doctor. It saves the previous INI beside it as a timestamped `.bak` file. Relaunch GTA VI to apply the defaults. To recover your choices, copy the backup over `leonidacord.ini`.
 - **Create report ZIP** saves a local ZIP and prints the path and the GitHub issue link. It includes check results and recognized companion events. Review it, describe what happened, and attach it to a [GitHub issue](https://github.com/itzdaimy/LeonidaCord/issues/new/choose).
 
 ## Common symptoms
@@ -16,7 +17,7 @@ Double-click `bin\leonidacord-doctor.exe` inside the LarpCity folder you selecte
 | Setup says the launchers lack the expected hook | Use the stock Windows LarpCity launchers from your installation. Setup expects both profiles to use the `user.ps1` hook before starting the runner. |
 | No activity shows in Discord | Open the desktop app and check activity sharing. Start the game with `series-x.cmd` or `series-s.cmd` from the folder you selected in setup. The companion log shows whether it attached to the runner and whether Discord acknowledged the activity. |
 | The game opens, but there's no companion log | Confirm the LeonidaCord block is present in the selected folder's `user.ps1`. Close the game and rerun setup for that folder if the block is missing. |
-| The selected image did not apply | Check that you edited the selected LarpCity folder's `leonidacord.ini`. Leave one active `image` line and relaunch LarpCity. Valid keys are `cover` and `cover2`. |
+| The console artwork did not apply | Check that you edited `leonidacord.ini` in the folder for the launcher you use. Set `game_profile = on` and choose `console = xbox` or `console = ps5`, then relaunch the game. |
 | `text` is missing from an older INI | Rerun bundled setup with the same launcher folder selected. It appends the missing setting and keeps existing choices. |
 | The gameplay add-on is missing | Run `LeonidaCord-Setup.exe` to install the add-on. `LeonidaCord-Basic-Setup.exe` provides the base companion. |
 | Base presence works but the gameplay line is missing | Check for `LeonidaCordVise.asi` in LarpCity's `bin\plugins` or Vodka's `plugins`, a working VISE install, and `text = on`. Relaunch and load into gameplay. See [Gameplay text with VISE](VISE.md). |

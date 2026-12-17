@@ -17,7 +17,7 @@ struct PublishResult {
 
 class DiscordPresence {
 public:
-    DiscordPresence(std::uint64_t applicationId, const std::string& assetKey,
+    DiscordPresence(std::uint64_t applicationId, std::string_view artwork,
                     std::uint64_t startUnixSeconds);
     ~DiscordPresence();
 

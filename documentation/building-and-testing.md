@@ -46,7 +46,7 @@ Open the Discord desktop app and close any running LeonidaCord session. From the
 .\bin\build-basic\Release\LeonidaCordPresence.exe 1580938487501168728 cover2 30
 ```
 
-The arguments are the Discord application ID, artwork key, and duration in seconds. The command should print that the activity was published, then request a clear after 30 seconds. Open your Discord profile to verify the artwork and timer. You can press Ctrl+C to request a clear early. The test tool is a build output and is separate from the installed companion.
+The arguments are the Discord application ID, artwork key or image URL, and duration in seconds. Pass `-` for the application's default artwork. The command should report a publish and request a clear after 30 seconds. Open your Discord profile to verify the artwork and timer. Press Ctrl+C to clear early.
 
 ## Manual checklist
 
@@ -56,11 +56,11 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 | --- | --- |
 | Base presence | Launch each stock profile without VISE. Check the game title, artwork, and elapsed time during startup. Close the game and confirm that the card clears. |
 | Reconnect | Start the game before Discord, then open Discord. Restart Discord while the game stays open. Check that the card returns with the original session timer. |
-| Artwork | Switch between `cover` and `cover2` and relaunch after each edit. Try an invalid key and confirm it falls back to `cover`. |
+| Game Profile and artwork | Switch `console` between `xbox` and `ps5` and relaunch after each edit. Check the icon and click the game title. Then set `game_profile = off` and verify the standard LeonidaCord card. |
 | Optional add-on | With a compatible VISE setup, enable `text`, relaunch, and compare the line while walking and driving. Check that missing or stale data clears the line while base presence continues. Set `text = off` and check after relaunch. |
 | Setup lifecycle | Install, repair, move to another test folder, and uninstall. Verify the installer manages its own hook and add-on, preserves edits to `leonidacord.ini`, and leaves existing personal script content and other plugins in place. |
 | Vodka | Select Vodka alone, then select both launchers with separate folders. In a disposable Vodka installation, check that shader preparation leaves Discord idle, Play starts presence, and quitting clears it. Disable the mod in Vodka and verify that reinstall preserves the disabled state and uninstall removes the managed files. |
-| Doctor | Run the installed doctor from `Larp\bin`, remove a managed test file and repair it, test Discord, and open the report ZIP. Verify the archive contains check results and recognized event summaries. |
+| Doctor | Run Doctor in `Larp\bin` and beside `vodka.exe`. Check diagnostics, repair a managed test file, test Discord, and open the report ZIP. Restore default settings and confirm the backup matches the previous INI. |
 | Older settings | Run setup over a customized INI and check that it appends the missing options and explanations after the original contents. Verify that an existing `text = on` or `text = off` choice still applies. Rerun setup and verify that the INI is byte-for-byte identical. |
 
 ## Package a release

@@ -17,6 +17,10 @@ namespace {
 using Ini = std::map<std::string, std::string, std::less<>>;
 using Replacement = std::pair<std::string_view, std::string_view>;
 
+constexpr std::uint64_t gtaCatalogAppId = 1445160676522856458;
+constexpr std::string_view ps5Artwork =
+    "https://image.api.playstation.com/vulcan/ap/rnd/202606/1818/9f51f0ccdb65bd29c36a0907a738c2902a712f03e2fd6470.png";
+
 constexpr std::array<Replacement, static_cast<unsigned>(GameplayState::Count)> movementDefaults{{
     {"", ""},
     {"label_on_foot", "On foot"},
@@ -156,6 +160,11 @@ PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::os
         invalid("image", "cover");
         image = "cover";
     }
+    const auto console = setting("console", "xbox");
+    const bool ps5 = console == "ps5" || console == "ps";
+    if (console != "xbox" && !ps5) {
+        invalid("console", "xbox");
+    }
     const auto unit = setting("speed_unit", "mph");
     if (unit != "mph" && unit != "kmh") {
         invalid("speed_unit", "mph");
@@ -163,7 +172,8 @@ PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::os
 
     PresenceSettings settings{
         .artworkKey = std::string(image == "off" ? std::string_view{} : image),
-        .gameProfile = toggle("game_profile", false),
+        .gameProfile = toggle("game_profile", true),
+        .consoleArtwork = ps5 ? ConsoleArtwork::Ps5 : ConsoleArtwork::Xbox,
         .timer = toggle("timer", true),
         .gameplayText = toggle("text", false),
         .showLocation = toggle("show_location", true),
@@ -191,6 +201,13 @@ PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::os
         settings.locations[i] = setting(key, value);
     }
     return settings;
+}
+
+DiscordCard selectDiscordCard(const PresenceSettings& settings, bool useGameProfile) {
+    if (useGameProfile) {
+        return {gtaCatalogAppId, settings.consoleArtwork == ConsoleArtwork::Ps5 ? ps5Artwork : std::string_view{}};
+    }
+    return {leonidaCordAppId, settings.artworkKey};
 }
 
 GameplayText formatGameplay(const GameplayActivity& activity, const PresenceSettings& settings) {

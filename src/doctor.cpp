@@ -5,6 +5,7 @@
 #include "doctor_script.h"
 #include "presence_settings.h"
 
+#include <cwchar>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -23,21 +24,25 @@ int startupError(const char* message) {
 }
 
 int printSettings(const std::filesystem::path& path) {
+    std::ostringstream warnings;
     std::ifstream file(path);
     if (!file) {
         std::error_code error;
         const bool exists = std::filesystem::exists(path, error);
-        std::cout << "cover\noff\n" << (exists || error
+        warnings << (exists || error
             ? "Could not read leonidacord.ini."
             : "leonidacord.ini is missing. Run Repair to create it with defaults.") << '\n';
-        return 0;
     }
     file.close();
 
-    std::ostringstream warnings;
     const auto settings = leonidacord::readPresenceSettings(path, warnings);
+    const auto card = leonidacord::selectDiscordCard(settings, settings.gameProfile);
     std::cout << (settings.artworkKey.empty() ? "off" : settings.artworkKey) << '\n'
               << (settings.gameplayText ? "on" : "off") << '\n'
+              << (settings.gameProfile ? "on" : "off") << '\n'
+              << (settings.consoleArtwork == leonidacord::ConsoleArtwork::Ps5 ? "ps5" : "xbox") << '\n'
+              << card.applicationId << '\n'
+              << (card.artwork.empty() ? "-" : card.artwork) << '\n'
               << warnings.str();
     return 0;
 }
@@ -49,12 +54,17 @@ int wmain(int argc, wchar_t** argv) {
     const auto length = GetModuleFileNameW(nullptr, executable.data(),
                                            static_cast<DWORD>(executable.size()));
     if (length == 0 || length >= executable.size()) {
-        return startupError("Could not find the doctor's Larp folder.");
+        return startupError("Could not find the doctor's launcher folder.");
     }
     executable.resize(length);
-    const auto larpDirectory = std::filesystem::path(executable).parent_path().parent_path();
+    const auto doctorDirectory = std::filesystem::path(executable).parent_path();
+    std::error_code fileError;
+    const bool vodka = _wcsicmp(doctorDirectory.filename().c_str(), L"bin") != 0 ||
+        std::filesystem::exists(doctorDirectory / "vodka.exe", fileError) ||
+        std::filesystem::exists(doctorDirectory / "vodka-launcher.exe", fileError);
+    const auto launcherDirectory = vodka ? doctorDirectory : doctorDirectory.parent_path();
     if (argc == 2 && std::wstring_view(argv[1]) == L"--settings") {
-        return printSettings(larpDirectory / "leonidacord.ini");
+        return printSettings(launcherDirectory / "leonidacord.ini");
     }
 
     std::wstring systemDirectory(MAX_PATH, L'\0');
@@ -66,11 +76,13 @@ int wmain(int argc, wchar_t** argv) {
     const auto powershell = std::filesystem::path(systemDirectory) /
         L"WindowsPowerShell\\v1.0\\powershell.exe";
 
+    SetEnvironmentVariableW(vodka ? L"LEONIDACORD_DOCTOR_LARP" : L"LEONIDACORD_DOCTOR_VODKA", nullptr);
+    const auto folderVariable = vodka ? L"LEONIDACORD_DOCTOR_VODKA" : L"LEONIDACORD_DOCTOR_LARP";
     std::wstring script(std::size(doctorScript), L'\0');
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, doctorScript, -1, script.data(),
                            static_cast<int>(script.size())) == 0 ||
         !SetEnvironmentVariableW(L"LEONIDACORD_DOCTOR_SCRIPT", script.c_str()) ||
-        !SetEnvironmentVariableW(L"LEONIDACORD_DOCTOR_LARP", larpDirectory.c_str())) {
+        !SetEnvironmentVariableW(folderVariable, launcherDirectory.c_str())) {
         return startupError("Could not prepare LeonidaCord Doctor.");
     }
 

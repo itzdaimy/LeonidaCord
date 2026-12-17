@@ -33,8 +33,9 @@ bool parsePositiveInteger(std::string_view text, std::uint64_t& value) {
 }
 
 void printUsage(std::ostream& output) {
-    output << "Usage: LeonidaCordPresense <application-id> [asset-key] [duration-seconds]\n"
-           << "Default asset key: " << defaultAssetKey << ". Use an empty key to test without artwork.\n"
+    output << "Usage: LeonidaCordPresence <application-id> [artwork] [duration-seconds]\n"
+           << "Supply an asset key, an image URL, or - for the application's default artwork. The default argument is "
+           << defaultAssetKey << ".\n"
            << "Default duration: " << defaultDuration << " seconds. Press Ctrl+C to clear early.\n";
 }
 
@@ -59,13 +60,16 @@ int main(int argc, char* argv[]) {
         return 2;
     }
 
-    const std::string assetKey = argc >= 3 ? argv[2] : defaultAssetKey;
+    std::string_view artwork = argc >= 3 ? argv[2] : defaultAssetKey;
+    if (artwork == "-") {
+        artwork = {};
+    }
     std::signal(SIGINT, requestStop);
     std::signal(SIGTERM, requestStop);
 
     const auto now = std::chrono::system_clock::now().time_since_epoch();
     const auto start = std::chrono::duration_cast<std::chrono::seconds>(now).count();
-    leonidacord::DiscordPresence presence(applicationId, assetKey, start);
+    leonidacord::DiscordPresence presence(applicationId, artwork, start);
     const auto result = presence.publish();
 
     const auto publishDeadline = std::chrono::steady_clock::now() + 10s;

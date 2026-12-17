@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.7 (2026-12-17)
+
+- Enabled Discord's GTA VI Game Profile by default. Click the game title in Discord to open it.
+- Added `console = xbox` and `console = ps5` at the top of `leonidacord.ini` to choose artwork. Xbox is the default.
+- Updated LeonidaCord Doctor to test the selected Game Profile and artwork. Existing `game_profile = off` choices still use the standard LeonidaCord card.
+- Added LeonidaCord Doctor to Vodka and a **Restore default settings** option for both launchers. Doctor backs up the current `leonidacord.ini` before resetting it.
+
 ## v1.0.6 (2026-12-14)
 
 - Expanded optional VISE presence on LarpCity and Vodka with wanted levels up to six stars, Jason and Lucia, and vehicle speed in mph or km/h.

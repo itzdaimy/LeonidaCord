@@ -7,7 +7,7 @@
 [Setup]
 AppId={{703ECB6E-E526-4AE2-A86F-69609C146E65}
 AppName=LeonidaCord
-AppVersion=1.0.6
+AppVersion=1.0.7
 DefaultDirName={localappdata}\Programs\LeonidaCord
 DefaultGroupName=LeonidaCord
 DisableDirPage=yes
@@ -37,6 +37,7 @@ Source: "{#PayloadDir}\LeonidaCordPresence.exe"; DestDir: "{app}"; Flags: ignore
 Source: "{#PayloadDir}\leonidacord-doctor.exe"; Flags: dontcopy
 Source: "{#PayloadDir}\leonidacord-doctor.exe"; DestDir: "{app}\repair"; Flags: ignoreversion
 Source: "{#PayloadDir}\LeonidaCordVodka.dll"; Flags: dontcopy
+Source: "{#PayloadDir}\LeonidaCordVodka.dll"; DestDir: "{app}\repair"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "manage-hook.ps1"; DestDir: "{app}"; Flags: ignoreversion
@@ -173,10 +174,9 @@ begin
   end;
   ExtractTemporaryFile('manage-hook.ps1');
   ExtractTemporaryFile('leonidacord.example.ini');
-  if LauncherPage.Values[0] then begin
+  ExtractTemporaryFile('leonidacord-doctor.exe');
+  if LauncherPage.Values[0] then
     ExtractTemporaryFile('larp-user.ps1');
-    ExtractTemporaryFile('leonidacord-doctor.exe');
-  end;
 #ifdef BundleVise
   ExtractTemporaryFile('LeonidaCordVise.asi');
 #endif

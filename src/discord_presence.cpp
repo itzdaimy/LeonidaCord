@@ -75,13 +75,13 @@ std::string field(std::string_view json, std::string_view key) {
 
 }
 
-DiscordPresence::DiscordPresence(std::uint64_t applicationId, const std::string& assetKey,
+DiscordPresence::DiscordPresence(std::uint64_t applicationId, std::string_view artwork,
                                  std::uint64_t startUnixSeconds)
     : applicationId_(applicationId), pipe_(INVALID_HANDLE_VALUE) {
     std::string assets;
-    if (!assetKey.empty()) {
+    if (!artwork.empty()) {
         assets = std::format(R"(,"assets":{{"large_image":"{}","large_text":"{}"}})",
-                             escape(assetKey), gameName);
+                             escape(artwork), gameName);
     }
     const auto timestamps = startUnixSeconds == 0 ? std::string{}
         : std::format(R"(,"timestamps":{{"start":{}}})", startUnixSeconds * 1000);

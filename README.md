@@ -6,15 +6,14 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 
 - Starts in the background and clears its activity when the game closes.
 - Restores the same session timer if you restart Discord while playing.
-- Lets you switch between two images in `leonidacord.ini`.
+- Shows Discord's GTA VI Game Profile with Xbox or PS5 artwork.
 - Can show an extra line such as **Driving in Vice City** on LarpCity and Vodka with the optional VISE add-on.
 
 ## Discord preview
 
-| Artwork options | Optional gameplay text |
+| Driving | Walking |
 | --- | --- |
-| ![Discord activity with the default GTA VI cover artwork](documentation/images/showcase/cover1.png) | ![Discord activity showing Driving in Vice City](documentation/images/showcase/driving_vc.png) |
-| ![Discord activity with the alternate VI logo artwork](documentation/images/showcase/cover2.png) | ![Discord activity showing Walking in Vice City](documentation/images/showcase/Jason_wanted_walking.png) |
+| ![Discord activity showing Driving in Vice City](documentation/images/showcase/driving_vc.png) | ![Discord activity showing Walking in Vice City](documentation/images/showcase/Jason_wanted_walking.png) |
 
 ## Requirements
 
@@ -38,19 +37,18 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 Edit `leonidacord.ini` in the launcher folder you selected in Setup. Save the file and relaunch the game to apply changes.
 
 ```ini
-; Discord artwork
-image = cover
-; image = cover2
+game_profile = on
+console = xbox
 
 ; Optional gameplay text
 text = off
 ```
 
-Set `image = cover2` for the alternate artwork. Set `text = on` to share movement, vehicle speed, wanted stars, and the active protagonist when VISE provides gameplay data. The INI example explains how to change the units, wording, layout, and which details you share. [Configuration](documentation/configuration.md) · [Full INI example](installer/leonidacord.example.ini)
+Set `console = ps5` for the PlayStation artwork. Click the game title in Discord to open the Game Profile. Set `text = on` to share movement, vehicle speed, wanted stars, and the active protagonist when VISE provides gameplay data. [Configuration](documentation/configuration.md) · [Full INI example](installer/leonidacord.example.ini)
 
 ## Update or uninstall
 
-Double-click `bin\leonidacord-doctor.exe` inside your LarpCity folder to check your setup, test Discord, repair LeonidaCord, or create a ZIP for a GitHub issue. Close GTA VI before testing Discord or repairing. See [Troubleshooting](documentation/troubleshooting.md#leonidacord-doctor).
+Open `bin\leonidacord-doctor.exe` inside your LarpCity folder or `leonidacord-doctor.exe` beside `vodka.exe`. Doctor can check your setup, test Discord, repair LeonidaCord, restore its default settings, or create a ZIP for a GitHub issue. Close GTA VI before testing Discord or repairing. [Troubleshooting](documentation/troubleshooting.md#leonidacord-doctor)
 
 Run setup again to update LeonidaCord, change launcher selections, repair Vodka, or move an integration to a new folder. To remove it, uninstall **LeonidaCord** from Windows **Installed apps**. Setup keeps your `leonidacord.ini` and your own launcher settings. See [Installer and uninstall](documentation/installer.md).
 

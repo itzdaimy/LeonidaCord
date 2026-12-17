@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstdint>
 #include <iosfwd>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 #include "gameplay_activity.h"
 
@@ -10,9 +12,14 @@
 
 namespace leonidacord {
 
+inline constexpr std::uint64_t leonidaCordAppId = 1580938487501168728;
+
+enum class ConsoleArtwork { Xbox, Ps5 };
+
 struct PresenceSettings {
     std::string artworkKey;
     bool gameProfile;
+    ConsoleArtwork consoleArtwork;
     bool timer;
     bool gameplayText;
     bool showLocation;
@@ -34,6 +41,11 @@ struct PresenceSettings {
     std::array<std::string, static_cast<unsigned>(Region::Count)> locations;
 };
 
+struct DiscordCard {
+    std::uint64_t applicationId;
+    std::string_view artwork;
+};
+
 struct GameplayText {
     std::string details;
     std::string state;
@@ -41,6 +53,7 @@ struct GameplayText {
 };
 
 PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::ostream& warnings);
+DiscordCard selectDiscordCard(const PresenceSettings& settings, bool useGameProfile);
 GameplayText formatGameplay(const GameplayActivity& activity, const PresenceSettings& settings);
 
 } 

@@ -23,15 +23,15 @@ namespace {
 
 using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
+using leonidacord::ConsoleArtwork;
 using leonidacord::DiscordPresence;
 using leonidacord::GameplayActivity;
 using leonidacord::GameplayText;
 using leonidacord::GameplayVersion;
 using leonidacord::PresenceSettings;
 using leonidacord::PublishResult;
+using leonidacord::leonidaCordAppId;
 
-constexpr std::uint64_t leonidaCordAppId = 1580938487501168728;
-constexpr std::uint64_t gtaCatalogAppId = 1445160676522856458;
 constexpr std::uint64_t unixEpochFileTime = 116444736000000000;
 constexpr std::uint64_t fileTimeTicksPerSecond = 10000000;
 constexpr DWORD processAccess = PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE;
@@ -238,9 +238,8 @@ void followSession(const Runner& runner, const PresenceSettings& settings, std::
         const bool updateDetails = published && gameplayText != sentText && now >= nextDetailsUpdate;
         if (!pending && (now >= nextAction || updateDetails)) {
             if (!presence) {
-                const auto appId = useGameProfile ? gtaCatalogAppId : leonidaCordAppId;
-                const auto artwork = useGameProfile ? std::string{} : settings.artworkKey;
-                presence = std::make_unique<DiscordPresence>(appId, artwork, settings.timer ? start : 0);
+                const auto card = leonidacord::selectDiscordCard(settings, useGameProfile);
+                presence = std::make_unique<DiscordPresence>(card.applicationId, card.artwork, settings.timer ? start : 0);
             }
             pending = presence->publish(gameplayText.details, gameplayText.state);
             sentText = gameplayText;
@@ -280,7 +279,7 @@ int managePresence(const Runner& runner, const std::filesystem::path& directory,
     for (std::string message; std::getline(messages, message);) {
         record(log, message);
     }
-    const auto artwork = settings.gameProfile ? "catalog default"
+    const auto artwork = settings.gameProfile ? (settings.consoleArtwork == ConsoleArtwork::Ps5 ? "PS5" : "Xbox")
         : settings.artworkKey.empty() ? "off" : settings.artworkKey;
     record(log, std::format("Discord image: {}.", artwork));
     followSession(runner, settings, log);
