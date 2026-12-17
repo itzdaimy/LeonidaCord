@@ -36,11 +36,11 @@ jobs:
             throw "Tag $env:GITHUB_REF_NAME does not match installer version $expected."
           }
 
-      - name: Check out VISE 0.4.0 SDK headers for packaging
+      - name: Check out VISE v0.7.1 SDK headers
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: letilav0/VISE
-          ref: 2f4381534b6f142341bb7283e406e90b96cc3905 # v0.4.0
+          ref: 6f359b376706222300a758f69dd1b8b9cd391483 # v0.7.1
           path: dependencies/vise
           sparse-checkout: sdk/include
           persist-credentials: false
@@ -76,22 +76,6 @@ jobs:
             }
           }
           .\bin\build-basic\Release\LeonidaCordPresence.exe --help
-
-      - name: Check out VISE 0.6.2 SDK headers
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          repository: letilav0/VISE
-          ref: 2c79b964d7799eef87dc4c94451d9b6f638dc7eb # v0.6.2
-          path: dependencies/vise-check
-          sparse-checkout: sdk/include
-          persist-credentials: false
-
-      - name: Compile the add-on against VISE 0.6.2
-        run: |
-          $sdk = Join-Path $env:GITHUB_WORKSPACE 'dependencies/vise-check/sdk'
-          cmake -S . -B bin/build-vise-check -A x64 "-DLEONIDACORD_VISE_SDK:PATH=$sdk"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build bin/build-vise-check --config Release --target LeonidaCordVise
 
       - name: Upload installers
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0

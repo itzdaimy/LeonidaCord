@@ -51,7 +51,7 @@ jobs:
           | `LeonidaCord-Basic-Setup.exe` | Discord Rich Presence with the game title, artwork, and elapsed time. Works without VISE. |
           | `LeonidaCord-Setup.exe` | Everything in Basic, plus the optional VISE add-on for gameplay text such as **Driving in Vice City**. |
 
-          To enable gameplay text with the bundled installer, use VISE with GTA VI **1.0.2.1** and set `text = on` in `leonidacord.ini`.
+          To enable gameplay text with the bundled installer, use [VISE v0.7.1](https://github.com/letilav0/VISE/releases/tag/v0.7.1) with GTA VI **1.0.2.1** and set `text = on` in `leonidacord.ini`.
           '@
           Set-Content -LiteralPath release-notes.md -Value "$notes`n`n$installers" -Encoding utf8
 

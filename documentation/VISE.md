@@ -5,7 +5,7 @@ The optional VISE add-on adds gameplay text to your Discord card on LarpCity and
 ## Enable gameplay text
 
 1. Run `LeonidaCord-Setup.exe` and select your launcher folder. The bundled installer places `LeonidaCordVise.asi` in LarpCity's `bin\plugins` or Vodka's `plugins` folder and adds `text = off` if the setting is missing.
-2. With VISE installed for GTA VI **1.0.2.1**, set `text = on` in `leonidacord.ini` beside LarpCity's `options.ini` or Vodka's `vodka.exe`. [VISE releases](https://github.com/letilav0/VISE/releases)
+2. With VISE v0.7.1 installed for GTA VI **1.0.2.1**, set `text = on` in `leonidacord.ini` beside LarpCity's `options.ini` or Vodka's `vodka.exe`. [VISE v0.7.1 release](https://github.com/letilav0/VISE/releases/tag/v0.7.1)
 3. Relaunch GTA VI as usual and load into gameplay. In Vodka, leave native mods and `LeonidaCordVodka.dll` enabled so the mod can start the companion.
 
 Set `text = off` and relaunch GTA VI to hide gameplay fields. When VISE is absent or the sample expires, the card shows the title and any enabled artwork and timer. [Installer and uninstall](installer.md)
@@ -24,11 +24,9 @@ The add-on uses broad boundaries for Vice City, Vice Beach or the Keys, the Sout
 
 Pass the VISE SDK to `build.bat` to compile the add-on. See [Building and testing](https://github.com/itzdaimy/LeonidaCord/blob/main/documentation/building-and-testing.md#build-variants) for the paths and outputs.
 
-The add-on uses the VISE host ABI, script tick capability, and gameplay natives for GTA VI 1.0.2.1. The existing add-on continues to work with VISE v0.6.2 and earlier compatible VISE versions. [VISE v0.6.2 release](https://github.com/letilav0/VISE/releases/tag/v0.6.2)
+The bundled installer ships the add-on built with the VISE v0.7.1 SDK. The add-on requires VISE ABI 1.8 or later within ABI major version 1, script tick support, and gameplay natives for GTA VI 1.0.2.1. [Build workflow](https://github.com/itzdaimy/LeonidaCord/blob/main/.github/workflows/build.yml)
 
 On Vodka, use the Windows VISE layout with `vise_core.dll` beside `vodka.exe`.
-
-The bundled installer ships an add-on built with the VISE v0.4.0 SDK for ABI 1.1 compatibility. If you build with the v0.6.2 SDK, the resulting add-on requires VISE ABI 1.7 or later within ABI major version 1. [Build workflow](https://github.com/itzdaimy/LeonidaCord/blob/main/.github/workflows/build.yml)
 
 ## Attribution
 

@@ -19,8 +19,8 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 ## Requirements
 
 - Windows x64 and the Discord desktop app.
-- A working LarpCity or Vodka installation. LeonidaCord works with **LarpCity v1.3.1** through the stock `series-x.cmd` and `series-s.cmd` launchers and with **Vodka v0.7.6** through its native mod loader. Earlier compatible launcher versions still work. [Vodka releases](https://github.com/skuza-oss/vodka/releases)
-- For optional gameplay text, use the bundled setup with VISE, including **v0.6.2**, and GTA VI **1.0.2.1**. [VISE compatibility](documentation/VISE.md#build-and-compatibility)
+- A working LarpCity or Vodka installation. LeonidaCord works with **LarpCity v1.3.1** (likely supports newer versions, although untested.) through the stock `series-x.cmd` and `series-s.cmd` launchers and with **Vodka v0.7.7** through its native mod loader. Earlier compatible launcher versions still work. [Vodka releases](https://github.com/skuza-oss/vodka/releases)
+- For optional gameplay text, use the bundled setup with **VISE v0.7.1** and GTA VI **1.0.2.1**. [VISE compatibility](documentation/VISE.md#build-and-compatibility)
 
 ## Install
 

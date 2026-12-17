@@ -4,7 +4,7 @@
 
 - Windows x64, CMake 3.21 or newer on `PATH`, and Visual Studio with **Desktop development with C++**, MSVC, and a Windows SDK. The project uses C++20.
 - Inno Setup 6 for installer packaging. `build.bat` checks the standard system and per-user installation paths.
-- For the optional add-on, the [VISE SDK](https://github.com/letilav0/VISE) directory containing `include\vise_game.hpp`.
+- For the optional add-on, the [VISE v0.7.1 Developer SDK](https://github.com/letilav0/VISE/releases/tag/v0.7.1) directory containing `include\vise_game.hpp`.
 
 The companion and the test tool build with the Windows SDK and the C++ standard library. The build needs neither a Discord SDK nor LarpCity or game files.
 
@@ -65,7 +65,7 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 
 ## Package a release
 
-The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. The bundled installer uses SDK headers pinned to VISE v0.4.0 for ABI 1.1 compatibility. CI also compiles `LeonidaCordVise` against the pinned VISE v0.6.2 SDK in a separate build directory. [VISE v0.4.0](https://github.com/letilav0/VISE/releases/tag/v0.4.0) · [VISE v0.6.2](https://github.com/letilav0/VISE/releases/tag/v0.6.2)
+The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. GitHub Actions uses the pinned VISE v0.7.1 SDK headers to compile the add-on included in the bundled installer. [VISE v0.7.1 release](https://github.com/letilav0/VISE/releases/tag/v0.7.1)
 
 Set `AppVersion` in [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss) and run the applicable manual checks before tagging. Give the release a matching level-two heading in [`CHANGELOG.md`](../CHANGELOG.md), such as `## v1.0.4 (2026-12-13)`, and push the matching tag `v1.0.4`. The [Release workflow](../.github/workflows/release.yml) reads that section from the tagged commit and attaches both installers to the GitHub release.
 
