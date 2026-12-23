@@ -7,7 +7,7 @@
 [Setup]
 AppId={{703ECB6E-E526-4AE2-A86F-69609C146E65}
 AppName=LeonidaCord
-AppVersion=1.0.7
+AppVersion=1.0.8
 DefaultDirName={localappdata}\Programs\LeonidaCord
 DefaultGroupName=LeonidaCord
 DisableDirPage=yes
@@ -66,6 +66,7 @@ var
   LauncherPage: TInputOptionWizardPage;
   LarpPage: TInputDirWizardPage;
   VodkaPage: TInputDirWizardPage;
+  LmbPage: TInputDirWizardPage;
   IntegrationError: String;
 
 function QuoteArgument(Value: String): String;
@@ -90,6 +91,8 @@ begin
       Params := Params + ' -LarpDirectory ' + QuoteArgument(Trim(LarpPage.Values[0]));
     if LauncherPage.Values[1] then
       Params := Params + ' -VodkaDirectory ' + QuoteArgument(Trim(VodkaPage.Values[0]));
+    if LauncherPage.Values[2] then
+      Params := Params + ' -LmbDirectory ' + QuoteArgument(Trim(LmbPage.Values[0]));
   end;
 
   if not ExecAndCaptureOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
@@ -112,10 +115,11 @@ procedure InitializeWizard;
 begin
   LauncherPage := CreateInputOptionPage(wpSelectDir, 'Choose launchers',
     'Select the launchers you use for GTA VI.',
-    'You can select both. Clearing a previously selected launcher removes its LeonidaCord integration.',
+    'You can select more than one. Clearing a previously selected launcher removes its LeonidaCord integration.',
     False, False);
   LauncherPage.Add('Larp');
   LauncherPage.Add('Vodka');
+  LauncherPage.Add('LarpMoreBetter');
 
   LarpPage := CreateInputDirPage(LauncherPage.ID, 'Select your Larp folder',
     'Choose the folder you launch GTA VI from.',
@@ -134,17 +138,28 @@ begin
   if VodkaPage.Values[0] = '' then
     VodkaPage.Values[0] := GetPreviousData('VodkaFolder', '');
   LauncherPage.Values[1] := VodkaPage.Values[0] <> '';
+
+  LmbPage := CreateInputDirPage(VodkaPage.ID, 'Select your LarpMoreBetter folder',
+    'Choose the folder that contains your LarpMoreBetter installation.',
+    'Select the folder containing larp-launcher.exe.', False, '');
+  LmbPage.Add('LarpMoreBetter folder');
+  LmbPage.Values[0] := ExpandConstant('{param:LMB|}');
+  if LmbPage.Values[0] = '' then
+    LmbPage.Values[0] := GetPreviousData('LmbFolder', '');
+  LauncherPage.Values[2] := LmbPage.Values[0] <> '';
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   Result := ((PageID = LarpPage.ID) and not LauncherPage.Values[0]) or
-    ((PageID = VodkaPage.ID) and not LauncherPage.Values[1]);
+    ((PageID = VodkaPage.ID) and not LauncherPage.Values[1]) or
+    ((PageID = LmbPage.ID) and not LauncherPage.Values[2]);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
-  Result := (CurPageID <> LauncherPage.ID) or LauncherPage.Values[0] or LauncherPage.Values[1];
+  Result := (CurPageID <> LauncherPage.ID) or LauncherPage.Values[0] or
+    LauncherPage.Values[1] or LauncherPage.Values[2];
   if not Result then
     SuppressibleMsgBox('Choose at least one launcher.', mbError, MB_OK, IDOK);
 end;
@@ -160,6 +175,11 @@ begin
       Result := Result + NewLine + NewLine;
     Result := Result + 'Vodka folder' + NewLine + Space + VodkaPage.Values[0];
   end;
+  if LauncherPage.Values[2] then begin
+    if Result <> '' then
+      Result := Result + NewLine + NewLine;
+    Result := Result + 'LarpMoreBetter folder' + NewLine + Space + LmbPage.Values[0];
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -172,6 +192,10 @@ begin
     Result := 'Select the Vodka folder containing vodka.exe and vodka-launcher.exe.';
     Exit;
   end;
+  if LauncherPage.Values[2] and (Trim(LmbPage.Values[0]) = '') then begin
+    Result := 'Select the LarpMoreBetter folder containing larp-launcher.exe.';
+    Exit;
+  end;
   ExtractTemporaryFile('manage-hook.ps1');
   ExtractTemporaryFile('leonidacord.example.ini');
   ExtractTemporaryFile('leonidacord-doctor.exe');
@@ -180,7 +204,7 @@ begin
 #ifdef BundleVise
   ExtractTemporaryFile('LeonidaCordVise.asi');
 #endif
-  if LauncherPage.Values[1] then
+  if LauncherPage.Values[1] or LauncherPage.Values[2] then
     ExtractTemporaryFile('LeonidaCordVodka.dll');
   Result := RunHookTool('Check', ExpandConstant('{tmp}'));
 end;
@@ -230,6 +254,10 @@ begin
     SetPreviousData(PreviousDataKey, 'VodkaFolder', VodkaPage.Values[0])
   else
     SetPreviousData(PreviousDataKey, 'VodkaFolder', '');
+  if LauncherPage.Values[2] then
+    SetPreviousData(PreviousDataKey, 'LmbFolder', LmbPage.Values[0])
+  else
+    SetPreviousData(PreviousDataKey, 'LmbFolder', '');
 end;
 
 function InitializeUninstall: Boolean;

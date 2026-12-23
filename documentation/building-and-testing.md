@@ -25,7 +25,7 @@ With no argument, the batch file uses `..\GTAVI+\vise\sdk` if it finds `include\
 | Output | Basic build | Build with VISE SDK |
 | --- | --- | --- |
 | Background companion | `bin\build-basic\Release\LeonidaCord.exe` | `bin\build\Release\LeonidaCord.exe` |
-| Vodka mod | `bin\build-basic\Release\LeonidaCordVodka.dll` | `bin\build\Release\LeonidaCordVodka.dll` |
+| Vodka and LarpMoreBetter mod | `bin\build-basic\Release\LeonidaCordVodka.dll` | `bin\build\Release\LeonidaCordVodka.dll` |
 | Discord test tool | `bin\build-basic\Release\LeonidaCordPresence.exe` | `bin\build\Release\LeonidaCordPresence.exe` |
 | Doctor | `bin\build-basic\Release\leonidacord-doctor.exe` | `bin\build\Release\leonidacord-doctor.exe` |
 | Gameplay add-on | | `bin\build\Release\LeonidaCordVise.asi` |
@@ -50,7 +50,7 @@ The arguments are the Discord application ID, artwork key or image URL, and dura
 
 ## Manual checklist
 
-Use disposable launcher installations for setup tests. Record the LeonidaCord build and setup variant, the LarpCity build from `BUILD.txt` or the Vodka version, the Series X or Series S profile, the GTA VI build, and the VISE version or its absence.
+Use disposable launcher installations for setup tests. Record the LeonidaCord build and setup variant, the LarpCity build from `BUILD.txt` or the Vodka or LarpMoreBetter version, the Series X or Series S profile, the GTA VI build, and the VISE version or its absence.
 
 | Area | Verify |
 | --- | --- |
@@ -60,7 +60,8 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 | Optional add-on | With a compatible VISE setup, enable `text`, relaunch, and compare the line while walking and driving. Check that missing or stale data clears the line while base presence continues. Set `text = off` and check after relaunch. |
 | Setup lifecycle | Install, repair, move to another test folder, and uninstall. Verify the installer manages its own hook and add-on, preserves edits to `leonidacord.ini`, and leaves existing personal script content and other plugins in place. |
 | Vodka | Select Vodka alone, then select both launchers with separate folders. In a disposable Vodka installation, check that shader preparation leaves Discord idle, Play starts presence, and quitting clears it. Disable the mod in Vodka and verify that reinstall preserves the disabled state and uninstall removes the managed files. |
-| Doctor | Run Doctor in `Larp\bin` and beside `vodka.exe`. Check diagnostics, repair a managed test file, test Discord, and open the report ZIP. Restore default settings and confirm the backup matches the previous INI. |
+| LarpMoreBetter | In a disposable copy, press Play and check that presence starts and clears on exit. Disable the mod and the add-on in the **Mods** tab, rerun Setup, and verify that both stay disabled. Turn on **Clean Session** and check that Doctor reports it. Uninstall and verify that other mods remain. |
+| Doctor | Run Doctor in `Larp\bin` and beside `vodka.exe` and `larp-launcher.exe`. Check diagnostics, repair a managed test file, test Discord, and open the report ZIP. Restore default settings and confirm the backup matches the previous INI. |
 | Older settings | Run setup over a customized INI and check that it appends the missing options and explanations after the original contents. Verify that an existing `text = on` or `text = off` choice still applies. Rerun setup and verify that the INI is byte-for-byte identical. |
 
 ## Package a release
@@ -68,5 +69,7 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. GitHub Actions uses the pinned VISE v0.7.1 SDK headers to compile the add-on included in the bundled installer. [VISE v0.7.1 release](https://github.com/letilav0/VISE/releases/tag/v0.7.1)
 
 Set `AppVersion` in [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss) and run the applicable manual checks before tagging. Give the release a matching level-two heading in [`CHANGELOG.md`](../CHANGELOG.md), such as `## v1.0.4 (2026-12-13)`, and push the matching tag `v1.0.4`. The [Release workflow](../.github/workflows/release.yml) reads that section from the tagged commit and attaches both installers to the GitHub release.
+
+The same workflow then updates the [GTA 6 Mods page](https://gta6mods.site/mod/2) with the bundled installer, the changelog section, and the texts in [`.gta6mods`](../.gta6mods). Edit the description and install guide there, since each release replaces the text on the site. If only that job fails, choose **Re-run failed jobs** in GitHub Actions. [Publishing docs](https://gta6mods.site/docs)
 
 Both installers include the project's MIT license and third-party notices. The bundled installer also includes the [VISE notice](VISE.md#attribution) in its installed guide.

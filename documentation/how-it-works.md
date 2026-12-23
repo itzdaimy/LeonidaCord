@@ -23,6 +23,8 @@ flowchart TD
 
 Vodka loads `LeonidaCordVodka.dll` for game execution through its native mod loader. The DLL starts the companion with the runner's PID, creation time, and executable path. The companion verifies that process and uses the same Discord session lifecycle, including gameplay samples from the optional VISE add-on when `text = on`. [Vodka launch code](https://github.com/skuza-oss/vodka/blob/v0.7.6/apps/larp/src/main.rs#L345-L360)
 
+LarpMoreBetter uses the same DLL, installed as `mods\LeonidaCord.dll`. Its runner is `bin\larp.exe` or a CPU-specific build such as `bin\larp-znver5.exe`, and it loads every DLL in the root `mods` folder just before the game starts. The companion reads `leonidacord.ini` from the folder above `bin`. The launcher keeps the runner and its child processes in one Windows job and closes it when the game exits, so the companion can be stopped before it logs the end of the session. Discord drops the activity when the pipe closes. [LarpMoreBetter mod loader](https://github.com/larp-more-better/larp-more-better/blob/v0.8.1/apps/larp/src/mods.rs)
+
 ## Discord IPC
 
 The companion opens one of Discord's local named pipes, `\\.\pipe\discord-ipc-0` through `discord-ipc-9`. It sends the public Discord application ID in the handshake, waits for `READY`, and publishes with `SET_ACTIVITY`. The activity contains the game name and can include artwork, a start timestamp, and the `details` and `state` gameplay fields. The [Discord test tool](building-and-testing.md#test-discord-without-the-game) uses the same IPC implementation. [Discord RPC reference](https://github.com/discord/discord-api-docs/blob/main/developers/topics/rpc.mdx#set_activity)
@@ -36,7 +38,7 @@ Activity responses are matched by nonce. The companion allows up to 10 seconds f
 | [`scripts/larp-user.ps1`](../scripts/larp-user.ps1) | Startup block embedded in the selected runner's `user.ps1` |
 | [`src/larp_presence.cpp`](../src/larp_presence.cpp) | Runner identity and presence lifecycle |
 | [`src/presence_settings.cpp`](../src/presence_settings.cpp) | INI validation and gameplay text formatting |
-| [`src/vodka_mod.cpp`](../src/vodka_mod.cpp) | Native Vodka mod that starts the companion |
+| [`src/vodka_mod.cpp`](../src/vodka_mod.cpp) | Native mod for Vodka and LarpMoreBetter that starts the companion |
 | [`src/discord_presence.cpp`](../src/discord_presence.cpp) | Discord IPC framing, handshake, publish acknowledgement, and clear |
 | [`src/presence.cpp`](../src/presence.cpp) | Console tool for testing Discord independently |
 | [`src/vise_gameplay.cpp`](../src/vise_gameplay.cpp) | VISE tick callback and read-only gameplay sampling |

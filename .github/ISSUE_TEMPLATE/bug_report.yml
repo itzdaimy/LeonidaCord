@@ -14,8 +14,8 @@ body:
   - type: input
     id: environment
     attributes:
-      label: Windows, LarpCity, and GTA VI versions
-      description: The first line of LarpCity's BUILD.txt identifies the runner build.
+      label: Windows, launcher, and GTA VI versions
+      description: Name the launcher you use. The first line of BUILD.txt identifies a LarpCity or LarpMoreBetter build.
     validations:
       required: true
   - type: dropdown

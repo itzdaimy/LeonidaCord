@@ -1,6 +1,6 @@
 # Configuration
 
-Edit `leonidacord.ini` beside LarpCity's `options.ini` or beside `vodka.exe`. Save as UTF-8 and relaunch the game after editing. When you reinstall, Setup preserves the existing file and appends missing options with explanations under `LeonidaCord settings added by Setup`. Most added options are commented out so you can enable individual overrides. The full example is also in the LeonidaCord install folder as `leonidacord.example.ini`. [Full INI example](../installer/leonidacord.example.ini)
+Edit `leonidacord.ini` beside LarpCity's `options.ini`, `vodka.exe`, or LarpMoreBetter's `larp-launcher.exe`. Save as UTF-8 and relaunch the game after editing. When you reinstall, Setup preserves the existing file and appends missing options with explanations under `LeonidaCord settings added by Setup`. Most added options are commented out so you can enable individual overrides. The full example is also in the LeonidaCord install folder as `leonidacord.example.ini`. [Full INI example](../installer/leonidacord.example.ini)
 
 ## Common options
 

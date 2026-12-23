@@ -23,6 +23,16 @@ std::filesystem::path modulePath(HMODULE module) {
     return std::filesystem::path(path);
 }
 
+std::filesystem::path runnerPath() {
+    std::wstring path(32768, L'\0');
+    auto length = static_cast<DWORD>(path.size());
+    if (!QueryFullProcessImageNameW(GetCurrentProcess(), 0, path.data(), &length)) {
+        return {};
+    }
+    path.resize(length);
+    return std::filesystem::path(path);
+}
+
 DWORD WINAPI startCompanion(void* module) noexcept {
     try {
         int argc = 0;
@@ -35,12 +45,12 @@ DWORD WINAPI startCompanion(void* module) noexcept {
             return 0;
         }
 
-        const auto runner = modulePath(nullptr);
+        const auto runner = runnerPath();
         auto config = modulePath(static_cast<HMODULE>(module));
         FILETIME created{}, exited{}, kernel{}, user{};
         if (runner.empty() || config.empty() ||
             !GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) {
-            std::fputs("LeonidaCord: Could not identify the Vodka session.\n", stderr);
+            std::fputs("LeonidaCord: Could not identify the game session.\n", stderr);
             return 1;
         }
         config.replace_extension(L".ini");
@@ -49,13 +59,15 @@ DWORD WINAPI startCompanion(void* module) noexcept {
             companion.data(), static_cast<DWORD>(companion.size()), config.c_str());
         companion.resize(length);
         if (length >= 32767 || !std::filesystem::path(companion).is_absolute()) {
-            std::fputs("LeonidaCord: Run Setup to restore the Vodka integration.\n", stderr);
+            std::fputs("LeonidaCord: Run Setup to restore the launcher integration.\n", stderr);
             return 1;
         }
 
         const auto timestamp = (static_cast<std::uint64_t>(created.dwHighDateTime) << 32) |
             created.dwLowDateTime;
-        auto command = L"\"" + companion + L"\" --vodka " + std::to_wstring(GetCurrentProcessId()) +
+        const bool vodka = _wcsicmp(runner.filename().c_str(), L"vodka.exe") == 0;
+        auto command = L"\"" + companion + (vodka ? L"\" --vodka " : L"\" --lmb ") +
+            std::to_wstring(GetCurrentProcessId()) +
             L" " + std::to_wstring(timestamp) + L" \"" + runner.native() + L"\"";
         const auto directory = std::filesystem::path(companion).parent_path();
         STARTUPINFOW startup{};
@@ -71,7 +83,7 @@ DWORD WINAPI startCompanion(void* module) noexcept {
         CloseHandle(process.hProcess);
         return 0;
     } catch (...) {
-        std::fputs("LeonidaCord: Could not start its Vodka integration.\n", stderr);
+        std::fputs("LeonidaCord: Could not start its launcher integration.\n", stderr);
         return 1;
     }
 }

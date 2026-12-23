@@ -1,12 +1,12 @@
 # Gameplay text with VISE
 
-The optional VISE add-on adds gameplay text to your Discord card on LarpCity and Vodka. A session can show **Cruising at 45 mph in Vice City** alongside **Wanted 3 stars | Playing as Lucia**. [Configuration](configuration.md)
+The optional VISE add-on adds gameplay text to your Discord card on LarpCity, Vodka, and LarpMoreBetter. A session can show **Cruising at 45 mph in Vice City** alongside **Wanted 3 stars | Playing as Lucia**. [Configuration](configuration.md)
 
 ## Enable gameplay text
 
-1. Run `LeonidaCord-Setup.exe` and select your launcher folder. The bundled installer places `LeonidaCordVise.asi` in LarpCity's `bin\plugins` or Vodka's `plugins` folder and adds `text = off` if the setting is missing.
-2. With VISE v0.7.1 installed for GTA VI **1.0.2.1**, set `text = on` in `leonidacord.ini` beside LarpCity's `options.ini` or Vodka's `vodka.exe`. [VISE v0.7.1 release](https://github.com/letilav0/VISE/releases/tag/v0.7.1)
-3. Relaunch GTA VI as usual and load into gameplay. In Vodka, leave native mods and `LeonidaCordVodka.dll` enabled so the mod can start the companion.
+1. Run `LeonidaCord-Setup.exe` and select your launcher folder. The bundled installer places `LeonidaCordVise.asi` in the `bin\plugins` folder of LarpCity or LarpMoreBetter, or in Vodka's `plugins` folder, and adds `text = off` if the setting is missing.
+2. With VISE v0.7.1 installed for GTA VI **1.0.2.1**, set `text = on` in `leonidacord.ini` beside LarpCity's `options.ini`, Vodka's `vodka.exe`, or LarpMoreBetter's `larp-launcher.exe`. [VISE v0.7.1 release](https://github.com/letilav0/VISE/releases/tag/v0.7.1)
+3. Relaunch GTA VI as usual and load into gameplay. In Vodka, leave native mods and `LeonidaCordVodka.dll` enabled so the mod can start the companion. In LarpMoreBetter, leave **Clean Session** off and `LeonidaCord.dll` enabled.
 
 Set `text = off` and relaunch GTA VI to hide gameplay fields. When VISE is absent or the sample expires, the card shows the title and any enabled artwork and timer. [Installer and uninstall](installer.md)
 
@@ -26,7 +26,7 @@ Pass the VISE SDK to `build.bat` to compile the add-on. See [Building and testin
 
 The bundled installer ships the add-on built with the VISE v0.7.1 SDK. The add-on requires VISE ABI 1.8 or later within ABI major version 1, script tick support, and gameplay natives for GTA VI 1.0.2.1. [Build workflow](https://github.com/itzdaimy/LeonidaCord/blob/main/.github/workflows/build.yml)
 
-On Vodka, use the Windows VISE layout with `vise_core.dll` beside `vodka.exe`.
+On Vodka, use the Windows VISE layout with `vise_core.dll` beside `vodka.exe`. On LarpMoreBetter, install VISE from the **Mods** tab.
 
 ## Attribution
 

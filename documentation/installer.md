@@ -1,6 +1,6 @@
 # Installer and uninstall
 
-Setup installs LeonidaCord for the current Windows user. Select **Larp**, **Vodka**, or both, then choose the installation folder for each selected launcher. For Larp, select the folder containing `series-x.cmd` and `series-s.cmd`. For Vodka, select the folder containing `vodka.exe` and `vodka-launcher.exe`.
+Setup installs LeonidaCord for the current Windows user. Select **Larp**, **Vodka**, **LarpMoreBetter**, or any combination, then choose the installation folder for each selected launcher. For Larp, select the folder containing `series-x.cmd` and `series-s.cmd`. For Vodka, select the folder containing `vodka.exe` and `vodka-launcher.exe`. For LarpMoreBetter, select the folder containing `larp-launcher.exe`.
 
 ## Managed files
 
@@ -10,6 +10,7 @@ Setup installs LeonidaCord for the current Windows user. Select **Larp**, **Vodk
 | `%LOCALAPPDATA%\Programs\LeonidaCord\manage-hook.ps1` | Integration tool used by the uninstaller |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\larp-install.json` | Records the selected LarpCity folder and which integration files setup manages |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\vodka-install.json` | Records the selected Vodka folder and its managed files |
+| `%LOCALAPPDATA%\Programs\LeonidaCord\lmb-install.json` | Records the selected LarpMoreBetter folder and its managed files |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\LeonidaCord.log` | Companion log, created during a launch |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\leonidacord.example.ini` | Full [configuration example](../installer/leonidacord.example.ini) with defaults and instructions |
 | `%LOCALAPPDATA%\Programs\LeonidaCord\repair\` | Local copies of the files the doctor can restore |
@@ -22,6 +23,11 @@ Setup installs LeonidaCord for the current Windows user. Select **Larp**, **Vodk
 | `<Vodka>\leonidacord-doctor.exe` | Console diagnostics, repair, Discord test, and support reports |
 | `<Vodka>\plugins\LeonidaCordVise.asi` | Optional gameplay add-on for VISE, installed by bundled setup |
 | `<Vodka>\leonidacord.ini` | Artwork and gameplay text settings |
+| `<LarpMoreBetter>\mods\LeonidaCord.dll` | Native mod that starts the companion when you press Play |
+| `<LarpMoreBetter>\mods\LeonidaCord.ini` | Setup-managed location of the companion |
+| `<LarpMoreBetter>\leonidacord-doctor.exe` | Console diagnostics, repair, Discord test, and support reports |
+| `<LarpMoreBetter>\bin\plugins\LeonidaCordVise.asi` | Optional gameplay add-on for VISE, installed by bundled setup |
+| `<LarpMoreBetter>\leonidacord.ini` | Artwork and gameplay text settings |
 
 Setup uses LarpCity's `user.ps1` hook. The stock launchers, LarpCity's `options.ini`, game archives, saves, and shader cache are outside the installer's managed files.
 
@@ -31,7 +37,7 @@ Close GTA VI and run **Repair** in the doctor to restore LeonidaCord in the same
 
 The bundled setup creates `bin\plugins` when needed. It tracks the add-on by SHA-256 and preserves an existing same-named plugin whose contents match neither the prior managed copy nor the new payload. A basic setup run in the same folder can retain an add-on from a previous bundled installation.
 
-The mod appears in Vodka's **Mods** page, where you can enable or disable it. Setup and Doctor preserve that choice. Clear a launcher checkbox when rerunning Setup to remove its integration.
+The mod appears in Vodka's **Mods** page and LarpMoreBetter's **Mods** tab, where you can enable or disable it. Setup and Doctor preserve that choice, including a gameplay add-on you disabled in LarpMoreBetter. LarpMoreBetter's updater leaves these files in place. If you extract a new release into a fresh folder, rerun Setup and select that folder. Clear a launcher checkbox when rerunning Setup to remove its integration.
 
 ## Uninstall
 
@@ -41,7 +47,7 @@ The mod appears in Vodka's **Mods** page, where you can enable or disable it. Se
 
 Uninstall removes the managed block in `user.ps1` and keeps your own script content. It can remove `user.ps1` if setup created it and the managed block is all it contains. It removes the doctor and add-on if their contents still match setup's record, and removes `bin\plugins` if setup created it and it is empty.
 
-For Vodka, uninstall removes Doctor, the startup DLL, its companion-path INI, and the optional gameplay add-on when they match setup's record. It removes `mods` and `plugins` if setup created them and they are empty.
+For Vodka, uninstall removes Doctor, the startup DLL, its companion-path INI, and the optional gameplay add-on when they match setup's record. It removes `mods` and `plugins` if setup created them and they are empty. LarpMoreBetter is cleaned up the same way, with the add-on in `bin\plugins`.
 
 ## How setup handles file changes
 

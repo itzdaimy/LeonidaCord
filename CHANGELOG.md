@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.8 (2026-12-23)
+
+- Added support for LarpMoreBetter v0.8.1. Select it in Setup, then press **Play** as usual. It can be installed alongside Larp and Vodka.
+- LeonidaCord shows up in LarpMoreBetter's **Mods** tab, and Setup and Doctor keep it disabled if you turn it off there.
+- Added LeonidaCord Doctor beside `larp-launcher.exe`, including checks for Clean Session, paused VISE, and a disabled gameplay add-on.
+
 ## v1.0.7 (2026-12-17)
 
 - Enabled Discord's GTA VI Game Profile by default. Click the game title in Discord to open it.

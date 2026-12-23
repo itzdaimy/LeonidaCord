@@ -1,21 +1,30 @@
 param(
     [string]$LarpDirectory = $env:LEONIDACORD_DOCTOR_LARP,
     [string]$AppDirectory,
-    [string]$VodkaDirectory = $env:LEONIDACORD_DOCTOR_VODKA
+    [string]$VodkaDirectory = $env:LEONIDACORD_DOCTOR_VODKA,
+    [string]$LmbDirectory = $env:LEONIDACORD_DOCTOR_LMB
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-Remove-Item Env:LEONIDACORD_DOCTOR_SCRIPT, Env:LEONIDACORD_DOCTOR_LARP, Env:LEONIDACORD_DOCTOR_VODKA -ErrorAction SilentlyContinue
+Remove-Item Env:LEONIDACORD_DOCTOR_SCRIPT, Env:LEONIDACORD_DOCTOR_LARP, Env:LEONIDACORD_DOCTOR_VODKA, Env:LEONIDACORD_DOCTOR_LMB -ErrorAction SilentlyContinue
 
-if ([bool]$LarpDirectory -eq [bool]$VodkaDirectory) { throw 'Open LeonidaCord Doctor from your launcher folder.' }
+if (@($LarpDirectory, $VodkaDirectory, $LmbDirectory | Where-Object { $_ }).Count -ne 1) {
+    throw 'Open LeonidaCord Doctor from your launcher folder.'
+}
 if ($VodkaDirectory) {
     $launcherName = 'Vodka'
     $launcherDirectory = $VodkaDirectory
     $runnerDirectory = $VodkaDirectory
     $stateFile = 'vodka-install.json'
     $launcherArgument = @{ VodkaDirectory = $VodkaDirectory }
+} elseif ($LmbDirectory) {
+    $launcherName = 'LarpMoreBetter'
+    $launcherDirectory = $LmbDirectory
+    $runnerDirectory = Join-Path $LmbDirectory 'bin'
+    $stateFile = 'lmb-install.json'
+    $launcherArgument = @{ LmbDirectory = $LmbDirectory }
 } else {
     $launcherName = 'LarpCity'
     $launcherDirectory = $LarpDirectory
@@ -23,7 +32,8 @@ if ($VodkaDirectory) {
     $stateFile = 'larp-install.json'
     $launcherArgument = @{ LarpDirectory = $LarpDirectory }
 }
-$doctor = Join-Path $runnerDirectory 'leonidacord-doctor.exe'
+$doctorDirectory = if ($LarpDirectory) { $runnerDirectory } else { $launcherDirectory }
+$doctor = Join-Path $doctorDirectory 'leonidacord-doctor.exe'
 
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{703ECB6E-E526-4AE2-A86F-69609C146E65}_is1'
 $install = Get-Item -LiteralPath $uninstallKey -ErrorAction SilentlyContinue
@@ -82,7 +92,7 @@ function Get-RecentEvents {
         $time = $Matches[1]
         $event = switch -Regex ($Matches[2]) {
             '^Attached to runner PID ' { 'Attached to runner.' }
-            '^Matching Larp runner did not start|^Invalid launcher process identity|^The original Larp launcher process is unavailable|^Configured Larp executable is unavailable|^Invalid Vodka runner process identity|^Configured Vodka executable is unavailable|^The original Vodka runner process is unavailable' { 'Could not attach to runner.' }
+            '^Matching Larp runner did not start|^Invalid launcher process identity|^The original Larp launcher process is unavailable|^Configured Larp executable is unavailable|^Invalid (Vodka|LarpMoreBetter) runner process identity|^Configured (Vodka|LarpMoreBetter) executable is unavailable|^The original (Vodka|LarpMoreBetter) runner process is unavailable' { 'Could not attach to runner.' }
             '^Discord acknowledged Rich Presence\.$' { 'Discord acknowledged Rich Presence.' }
             '^Discord RPC unavailable\.' { 'Discord RPC unavailable.' }
             '^Runner session ended\.' { 'Runner session ended.' }
@@ -120,6 +130,13 @@ function Get-Checks($Settings, $Events) {
         Check WARN 'Installed folder' 'Setup has no readable folder record. Try Repair, or run setup again if it fails.'
     }
 
+    if ($LmbDirectory) {
+        $config = Join-Path $LmbDirectory 'lmb.toml'
+        if ([IO.File]::Exists($config) -and [IO.File]::ReadAllText($config) -match '(?m)^\s*clean_launch\s*=\s*true\b') {
+            Check WARN 'Clean Session' 'LarpMoreBetter skips every mod while Clean Session is on. Turn it off in the Mods tab to share your activity.'
+        }
+    }
+
     $companion = Join-Path $AppDirectory 'LeonidaCord.exe'
     $repairCopy = Join-Path $AppDirectory 'repair\LeonidaCord.exe'
     try {
@@ -143,14 +160,24 @@ function Get-Checks($Settings, $Events) {
     }
 
     $plugin = [IO.File]::Exists((Join-Path $runnerDirectory 'plugins\LeonidaCordVise.asi'))
+    $disabledPlugin = [IO.File]::Exists((Join-Path $runnerDirectory 'plugins\.disabled\LeonidaCordVise.asi'))
+    $pausedVise = [IO.File]::Exists((Join-Path $runnerDirectory 'xinput1_4.dll.off'))
     $core = [IO.File]::Exists((Join-Path $runnerDirectory 'vise_core.dll')) -and
         [IO.File]::Exists((Join-Path $runnerDirectory 'xinput1_4.dll'))
     if ($Settings.Text -ceq 'on' -and (-not $core -or -not $plugin)) {
-        if (-not $core) { Check WARN 'VISE' "Gameplay text is on. Install VISE in this $launcherName folder." }
-        if (-not $plugin) { Check WARN 'Gameplay add-on' 'LeonidaCordVise.asi is missing. Try Repair or use bundled setup.' }
+        if (-not $core -and $pausedVise) {
+            Check WARN 'VISE' "VISE is paused. Turn it on in the $launcherName Mods tab to share gameplay text."
+        } elseif (-not $core) {
+            Check WARN 'VISE' "Gameplay text is on. Install VISE in this $launcherName folder."
+        }
+        if (-not $plugin -and $disabledPlugin) {
+            Check WARN 'Gameplay add-on' "LeonidaCordVise.asi is disabled. Enable it in the $launcherName Mods tab."
+        } elseif (-not $plugin) {
+            Check WARN 'Gameplay add-on' 'LeonidaCordVise.asi is missing. Try Repair or use bundled setup.'
+        }
     } elseif ($Settings.Text -ceq 'on') {
         Check PASS 'VISE files' 'The VISE core, proxy and gameplay add-on are present. Verify gameplay text in a game session.'
-    } elseif (-not $plugin -and [IO.File]::Exists((Join-Path $AppDirectory 'repair\LeonidaCordVise.asi'))) {
+    } elseif (-not $plugin -and -not $disabledPlugin -and [IO.File]::Exists((Join-Path $AppDirectory 'repair\LeonidaCordVise.asi'))) {
         Check WARN 'Gameplay add-on' 'Bundled setup provides the missing add-on. Run Repair to restore it.'
     } else {
         Check INFO 'Gameplay text' 'Optional gameplay text is off.'
@@ -187,7 +214,7 @@ function Invoke-DiscordTest {
     $created = $false
     $guard = [Threading.Mutex]::new($false, 'Local\LeonidaCord-1580938487501168728', [ref]$created)
     try {
-        if (-not $created -or (Get-Process -Name 'larp', 'vodka' -ErrorAction SilentlyContinue)) {
+        if (-not $created -or (Get-Process -Name 'larp', 'larp-znver5', 'larp-alderlake', 'vodka' -ErrorAction SilentlyContinue)) {
             Write-Host 'Close the game and wait for LeonidaCord to exit before testing Discord.'
             return 'Skipped while the game or the companion was active.'
         }
