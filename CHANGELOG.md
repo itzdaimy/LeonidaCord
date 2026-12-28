@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.0 (2026-12-28)
+
+- Replaced the five rough regions with the game's own map areas. The card can show neighborhoods, cities and towns, counties, and named water, such as **Cruising at 80 km/h in Little Cuba, Vice City**.
+- Added `location_detail` to choose how precise the location is and `place_` settings to rename or hide a place. The older `location_` wording settings only apply to add-ons from earlier versions.
+- Added an SDK for other mods. Luau scripts and C++ plugins can set text, add places, and read the current location. Turn it off with `show_mods = off`.
+- Added **In combat**, **On the phone**, and **Inside a building**.
+- Added a small badge on the artwork for the wanted level or the protagonist. Choose it with `small_icon`.
+- Changes to `leonidacord.ini` now apply while you play.
+- The gameplay add-on is built with VISE v1.1.0 and needs VISE v0.9.0 or newer. Update VISE if gameplay text disappears after updating LeonidaCord.
+
 ## v1.0.8 (2026-12-23)
 
 - Added support for LarpMoreBetter v0.8.1. Select it in Setup, then press **Play** as usual. It can be installed alongside Larp and Vodka.

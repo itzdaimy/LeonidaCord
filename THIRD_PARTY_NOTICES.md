@@ -9,4 +9,6 @@ The [MIT License](LICENSE) covers LeonidaCord's original code and documentation.
 | [Discord](https://discord.com/) | The companion communicates with the installed desktop client over local IPC. |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup 6 builds the Windows installer and supplies its setup and uninstall engine. |
 
+Map area names and boundaries in `src/area_data.h` come from Grand Theft Auto VI and belong to their rights holder.
+
 Artwork in `art/` is outside LeonidaCord's MIT license. The `cover` and `cover2` settings reference images uploaded to the Discord application. Project artwork and third-party marks remain subject to their respective rights.

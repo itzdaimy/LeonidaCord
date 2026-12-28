@@ -26,6 +26,7 @@ using Clock = std::chrono::steady_clock;
 using leonidacord::ConsoleArtwork;
 using leonidacord::DiscordPresence;
 using leonidacord::GameplayActivity;
+using leonidacord::GameplaySnapshot;
 using leonidacord::GameplayText;
 using leonidacord::GameplayVersion;
 using leonidacord::PresenceSettings;
@@ -40,6 +41,7 @@ constexpr auto publishTimeout = 10s;
 constexpr auto retryInterval = 5s;
 constexpr auto refreshInterval = 15s;
 constexpr auto detailsUpdateInterval = 5s;
+constexpr auto settingsCheckInterval = 1s;
 
 struct CloseWinHandle {
     void operator()(HANDLE handle) const {
@@ -64,14 +66,40 @@ struct Runner {
 };
 
 struct UnmapGameplay {
-    void operator()(LONG64* view) const { UnmapViewOfFile(view); }
+    void operator()(void* view) const { UnmapViewOfFile(view); }
 };
 
-using GameplayView = std::unique_ptr<LONG64, UnmapGameplay>;
-
+template <typename Sample>
 struct GameplayMapping {
     WinHandle handle;
-    GameplayView sample;
+    std::unique_ptr<Sample, UnmapGameplay> sample;
+};
+
+class SettingsWatch {
+public:
+    explicit SettingsWatch(std::filesystem::path path) : path_(std::move(path)), loaded_(modified()), seen_(loaded_) {}
+
+    bool changed() {
+        const auto current = modified();
+        const bool settled = current && current == seen_;
+        seen_ = current;
+        if (!settled || current == loaded_) {
+            return false;
+        }
+        loaded_ = current;
+        return true;
+    }
+
+private:
+    std::optional<std::filesystem::file_time_type> modified() const {
+        std::error_code error;
+        const auto time = std::filesystem::last_write_time(path_, error);
+        return error ? std::nullopt : std::optional(time);
+    }
+
+    std::filesystem::path path_;
+    std::optional<std::filesystem::file_time_type> loaded_;
+    std::optional<std::filesystem::file_time_type> seen_;
 };
 
 void record(std::ostream& log, std::string_view message) {
@@ -154,20 +182,78 @@ std::optional<Runner> waitForRunner(HANDLE launcher, DWORD launcherId,
     return std::nullopt;
 }
 
-GameplayMapping createGameplayMapping(DWORD pid, GameplayVersion version) {
+template <typename Sample>
+GameplayMapping<Sample> createGameplayMapping(DWORD pid, GameplayVersion version) {
     wchar_t name[64];
     leonidacord::gameplayMappingName(name, pid, version);
-    const auto handle = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(LONG64), name);
+    const auto handle = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Sample), name);
     const auto error = GetLastError();
     WinHandle mapping(handle);
     if (!mapping || error == ERROR_ALREADY_EXISTS) {
         return {};
     }
-    GameplayView sample(static_cast<LONG64*>(MapViewOfFile(handle, FILE_MAP_WRITE, 0, 0, sizeof(LONG64))));
+    std::unique_ptr<Sample, UnmapGameplay> sample(
+        static_cast<Sample*>(MapViewOfFile(handle, FILE_MAP_WRITE, 0, 0, sizeof(Sample))));
     return {std::move(mapping), std::move(sample)};
 }
 
-void followSession(const Runner& runner, const PresenceSettings& settings, std::ostream& log) {
+struct GameplayFeed {
+    GameplayMapping<GameplaySnapshot> current;
+    GameplayMapping<LONG64> packed;
+    GameplayMapping<LONG64> legacy;
+
+    void apply(const PresenceSettings& settings, DWORD pid) {
+        if (!settings.gameplayText) {
+            *this = {};
+            return;
+        }
+        if (!current.sample) {
+            current = createGameplayMapping<GameplaySnapshot>(pid, GameplayVersion::Current);
+        }
+        if (!packed.sample) {
+            packed = createGameplayMapping<LONG64>(pid, GameplayVersion::Packed);
+        }
+        if (!legacy.sample) {
+            legacy = createGameplayMapping<LONG64>(pid, GameplayVersion::Legacy);
+        }
+        if (current.sample) {
+            InterlockedExchange(&current.sample->acceptMods, settings.showMods);
+        }
+    }
+
+    GameplayActivity read() const {
+        auto sample = leonidacord::readSnapshot(current.sample.get());
+        if (!sample) {
+            sample = leonidacord::readGameplay(packed.sample.get(), GameplayVersion::Packed);
+        }
+        if (!sample) {
+            sample = leonidacord::readGameplay(legacy.sample.get(), GameplayVersion::Legacy);
+        }
+        return sample.value_or(GameplayActivity{});
+    }
+};
+
+PresenceSettings loadSettings(const std::filesystem::path& path, std::ostream& log) {
+    std::ostringstream warnings;
+    auto settings = leonidacord::readPresenceSettings(path, warnings);
+    std::istringstream messages(warnings.str());
+    for (std::string message; std::getline(messages, message);) {
+        record(log, message);
+    }
+    const auto artwork = settings.gameProfile ? (settings.consoleArtwork == ConsoleArtwork::Ps5 ? "PS5" : "Xbox")
+        : settings.artworkKey.empty() ? "off" : settings.artworkKey;
+    record(log, std::format("Discord image: {}.", artwork));
+    return settings;
+}
+
+bool sameCard(const PresenceSettings& left, const PresenceSettings& right) {
+    return left.gameProfile == right.gameProfile && left.timer == right.timer && left.artworkKey == right.artworkKey &&
+           leonidacord::selectDiscordCard(left, left.gameProfile) == leonidacord::selectDiscordCard(right, right.gameProfile);
+}
+
+void followSession(const Runner& runner, const std::filesystem::path& settingsPath, std::ostream& log) {
+    SettingsWatch settingsWatch(settingsPath);
+    auto settings = loadSettings(settingsPath, log);
     const auto start = (runner.created - unixEpochFileTime) / fileTimeTicksPerSecond;
     record(log, std::format("Attached to runner PID {}. Session start: {}.", runner.pid, start));
     bool useGameProfile = settings.gameProfile;
@@ -175,17 +261,14 @@ void followSession(const Runner& runner, const PresenceSettings& settings, std::
         record(log, "Using the GTA VI catalog ID for Discord presence.");
     }
 
-    GameplayMapping gameplay;
-    GameplayMapping legacyGameplay;
-    if (settings.gameplayText) {
-        gameplay = createGameplayMapping(runner.pid, GameplayVersion::Current);
-        legacyGameplay = createGameplayMapping(runner.pid, GameplayVersion::Legacy);
-    }
+    GameplayFeed gameplay;
+    gameplay.apply(settings, runner.pid);
 
     std::unique_ptr<DiscordPresence> presence;
     std::shared_ptr<const PublishResult> pending;
     auto nextAction = Clock::now();
     auto nextDetailsUpdate = nextAction;
+    auto nextSettingsCheck = nextAction + settingsCheckInterval;
     GameplayActivity lastSample;
     GameplayText gameplayText;
     GameplayText sentText;
@@ -225,12 +308,34 @@ void followSession(const Runner& runner, const PresenceSettings& settings, std::
             pending.reset();
         }
 
-        auto sample = leonidacord::readGameplay(gameplay.sample.get(), GameplayVersion::Current);
-        if (!sample) {
-            sample = leonidacord::readGameplay(legacyGameplay.sample.get(), GameplayVersion::Legacy);
+        bool reloaded = false;
+        if (now >= nextSettingsCheck) {
+            nextSettingsCheck = now + settingsCheckInterval;
+            if (settingsWatch.changed()) {
+                record(log, "Settings changed. Reloading leonidacord.ini.");
+                auto updated = loadSettings(settingsPath, log);
+                if (!sameCard(settings, updated)) {
+                    if (presence) {
+                        presence->clear();
+                    }
+                    presence.reset();
+                    pending.reset();
+                    published = false;
+                    retrying = false;
+                    useGameProfile = updated.gameProfile;
+                    nextAction = now;
+                }
+                settings = std::move(updated);
+                gameplay.apply(settings, runner.pid);
+                reloaded = true;
+            }
         }
-        const auto activity = sample.value_or(GameplayActivity{});
-        if (activity != lastSample) {
+
+        const auto activity = gameplay.read();
+        if (activity != lastSample || reloaded) {
+            if (activity.mod.id != lastSample.mod.id && !activity.mod.id.empty() && settings.showMods) {
+                record(log, std::format("Showing text from mod '{}'.", activity.mod.id.view()));
+            }
             gameplayText = leonidacord::formatGameplay(activity, settings);
             lastSample = activity;
         }
@@ -241,7 +346,7 @@ void followSession(const Runner& runner, const PresenceSettings& settings, std::
                 const auto card = leonidacord::selectDiscordCard(settings, useGameProfile);
                 presence = std::make_unique<DiscordPresence>(card.applicationId, card.artwork, settings.timer ? start : 0);
             }
-            pending = presence->publish(gameplayText.details, gameplayText.state);
+            pending = presence->publish(gameplayText.details, gameplayText.state, gameplayText.icon, gameplayText.iconText);
             sentText = gameplayText;
             nextDetailsUpdate = now + detailsUpdateInterval;
             nextAction = now + publishTimeout;
@@ -273,16 +378,7 @@ int managePresence(const Runner& runner, const std::filesystem::path& directory,
         return instance ? 0 : 1;
     }
 
-    std::ostringstream warnings;
-    const auto settings = leonidacord::readPresenceSettings(directory / "leonidacord.ini", warnings);
-    std::istringstream messages(warnings.str());
-    for (std::string message; std::getline(messages, message);) {
-        record(log, message);
-    }
-    const auto artwork = settings.gameProfile ? (settings.consoleArtwork == ConsoleArtwork::Ps5 ? "PS5" : "Xbox")
-        : settings.artworkKey.empty() ? "off" : settings.artworkKey;
-    record(log, std::format("Discord image: {}.", artwork));
-    followSession(runner, settings, log);
+    followSession(runner, directory / "leonidacord.ini", log);
     return 0;
 }
 

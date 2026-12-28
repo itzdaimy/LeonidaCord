@@ -24,7 +24,8 @@ public:
     DiscordPresence(const DiscordPresence&) = delete;
     DiscordPresence& operator=(const DiscordPresence&) = delete;
 
-    std::shared_ptr<const PublishResult> publish(std::string_view details = {}, std::string_view state = {});
+    std::shared_ptr<const PublishResult> publish(std::string_view details = {}, std::string_view state = {},
+                                                 std::string_view smallImage = {}, std::string_view smallText = {});
     void poll();
     void clear();
 
@@ -38,6 +39,9 @@ private:
 
     std::uint64_t applicationId_;
     std::string activityFields_;
+    std::string artwork_;
+    std::string smallImage_;
+    std::string smallText_;
     std::string details_;
     std::string state_;
     void* pipe_;

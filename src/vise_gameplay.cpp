@@ -1,6 +1,8 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
+#include "areas.h"
 #include "gameplay_activity.h"
+#include "mod_events.h"
 
 #include <vise_game.hpp>
 
@@ -8,10 +10,15 @@
 
 namespace {
 
+using leonidacord::AreaLabel;
 using leonidacord::GameplayActivity;
+using leonidacord::GameplaySnapshot;
 using leonidacord::GameplayState;
 using leonidacord::GameplayVersion;
 using leonidacord::Character;
+using leonidacord::Location;
+using leonidacord::Place;
+using leonidacord::PlaceName;
 using leonidacord::Region;
 using vise::game::NativeInvoker;
 namespace natives = vise::natives;
@@ -25,10 +32,39 @@ enum class VehicleClass : std::int32_t {
     Plane = 16,
 };
 
+constexpr ULONGLONG combatWindow = 8000;
+
+struct MappedView {
+    explicit MappedView(const wchar_t* name, std::size_t size)
+        : mapping(OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, name)),
+          address(mapping ? MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, size) : nullptr) {}
+    ~MappedView() {
+        if (address) {
+            UnmapViewOfFile(address);
+        }
+        if (mapping) {
+            CloseHandle(mapping);
+        }
+    }
+    MappedView(const MappedView&) = delete;
+    MappedView& operator=(const MappedView&) = delete;
+
+    HANDLE mapping;
+    void* address;
+};
+
 vise_handle_t tick{};
 ULONGLONG nextSample = 0;
+ULONGLONG lastShot = 0;
+bool sharing = false;
+bool announced = false;
 wchar_t mappingName[64]{};
+wchar_t packedMappingName[64]{};
 wchar_t legacyMappingName[64]{};
+leonidacord::AreaMap areas;
+leonidacord::ModEvents modEvents(areas);
+Location location;
+Location nextLocation;
 
 Region findRegion(vise::Vec3 position) {
     const auto [x, y, z] = position;
@@ -46,6 +82,72 @@ Region findRegion(vise::Vec3 position) {
         return Region::PortGellhorn;
     }
     return y >= 2400.0f ? Region::Highlands : Region::ViceCity;
+}
+
+void updateLocation(vise::Vec3 position, bool acceptMods) {
+    const auto found = areas.find(position.x, position.y, acceptMods);
+    if (location == Location{} || found == nextLocation) {
+        location = found;
+    }
+    nextLocation = found;
+}
+
+PlaceName placeName(const AreaLabel& label, std::string_view preposition = {}) {
+    PlaceName place;
+    place.name = label.name;
+    if (preposition.empty() || label.prefix.empty()) {
+        place.prefix = label.prefix;
+    } else {
+        place.prefix = std::string(preposition) + (label.prefix.ends_with(" the") ? " the" : "");
+    }
+    return place;
+}
+
+Place describePlace(GameplayState state) {
+    const bool airborne = state == GameplayState::Flying || state == GameplayState::Skydiving;
+    const bool swimming = state == GameplayState::Swimming || state == GameplayState::Diving;
+    const bool afloat = swimming || state == GameplayState::Boating;
+    const std::string_view preposition = airborne ? "over" : "";
+
+    Place place{
+        .city = placeName(location.city, preposition),
+        .county = placeName(location.county, preposition),
+    };
+    if (!location.custom.name.empty()) {
+        place.area = placeName(location.custom, preposition);
+    } else if (afloat && !location.water.name.empty()) {
+        place.area = placeName(location.water, swimming ? "in" : "");
+        place.standalone = true;
+    } else if (!airborne) {
+        place.area = placeName(location.neighborhood);
+    } else if (location.city.name.empty()) {
+        place.area = placeName(location.water, preposition);
+        place.standalone = true;
+    }
+    return place;
+}
+
+GameplayState findOnFootState(NativeInvoker native, vise::NativeHandle ped, GameplayState movement) {
+    const auto now = GetTickCount64();
+    if ((lastShot != 0 && now - lastShot < combatWindow) ||
+        native.call<bool>(natives::PED::IS_PED_IN_MELEE_COMBAT, ped)) {
+        return GameplayState::Fighting;
+    }
+    if (native.call<bool>(natives::PED::IS_PED_RUNNING_MOBILE_PHONE_TASK, ped, false)) {
+        return GameplayState::OnPhone;
+    }
+    const auto interior = native.call<std::int32_t>(natives::INTERIOR::GET_INTERIOR_FROM_ENTITY, ped);
+    if (interior > 0 && native.call<bool>(natives::INTERIOR::IS_VALID_INTERIOR, interior)) {
+        return GameplayState::Indoors;
+    }
+    return movement;
+}
+
+void watchForShots(NativeInvoker native) {
+    const auto ped = native.call<vise::NativeHandle>(natives::PLAYER::PLAYER_PED_ID);
+    if (ped.valid() && native.call<bool>(natives::PED::IS_PED_SHOOTING, ped)) {
+        lastShot = GetTickCount64();
+    }
 }
 
 GameplayState findDrivingState(NativeInvoker native, vise::NativeHandle vehicle) {
@@ -101,6 +203,7 @@ void sampleMovement(NativeInvoker native, vise::NativeHandle ped, GameplayActivi
         } else {
             activity.state = speed >= 0.3f ? GameplayState::Walking : GameplayState::OnFoot;
         }
+        activity.state = findOnFootState(native, ped, activity.state);
     }
 }
 
@@ -112,7 +215,7 @@ Character findCharacter(NativeInvoker native) {
     }
 }
 
-GameplayActivity sampleGameplay(const vise_host_api_v1* host) {
+GameplayActivity sampleGameplay(const vise_host_api_v1* host, bool acceptMods) {
     const NativeInvoker native(host);
     if (native.call<bool>(natives::DLC::GET_IS_INITIAL_LOADING_SCREEN_ACTIVE) ||
         native.call<bool>(natives::DLC::GET_IS_LOADING_SCREEN_ACTIVE)) {
@@ -142,33 +245,61 @@ GameplayActivity sampleGameplay(const vise_host_api_v1* host) {
     if (activity.state != GameplayState::Unknown) {
         if (const auto coords = native.try_call<vise::Vec3>(natives::ENTITY::GET_ENTITY_COORDS, ped, true)) {
             activity.region = findRegion(*coords);
+            if (activity.region != Region::Unknown) {
+                updateLocation(*coords, acceptMods);
+                activity.place = describePlace(activity.state);
+            }
         }
     }
     return activity;
 }
 
+bool publishSnapshot(const vise_host_api_v1* host, ULONGLONG now) {
+    const MappedView view(mappingName, sizeof(GameplaySnapshot));
+    if (!view.address) {
+        return false;
+    }
+    auto& shared = *static_cast<GameplaySnapshot*>(view.address);
+    const bool acceptMods = shared.acceptMods != 0;
+    auto activity = sampleGameplay(host, acceptMods);
+    if (acceptMods && activity.state != GameplayState::Unknown && activity.state != GameplayState::Loading) {
+        activity.mod = modEvents.current(now);
+    }
+    leonidacord::writeSnapshot(shared, activity, now);
+    if (acceptMods) {
+        modEvents.share(activity);
+    }
+    return true;
+}
+
+bool publishPacked(const vise_host_api_v1* host, ULONGLONG now, const wchar_t* name, GameplayVersion version) {
+    const MappedView view(name, sizeof(LONG64));
+    if (!view.address) {
+        return false;
+    }
+    const auto activity = sampleGameplay(host, false);
+    InterlockedExchange64(static_cast<LONG64*>(view.address), leonidacord::packGameplay(activity, now, version));
+    return true;
+}
+
 void VISE_CALL onTick(void* user, double) {
+    const auto host = static_cast<const vise_host_api_v1*>(user);
+    if (!announced) {
+        announced = true;
+        modEvents.announce();
+    }
+    if (sharing) {
+        watchForShots(NativeInvoker(host));
+    }
+
     const auto now = GetTickCount64();
     if (now < nextSample) {
         return;
     }
     nextSample = now + 1000;
-
-    auto version = GameplayVersion::Current;
-    auto mapping = OpenFileMappingW(FILE_MAP_WRITE, FALSE, mappingName);
-    if (!mapping) {
-        version = GameplayVersion::Legacy;
-        mapping = OpenFileMappingW(FILE_MAP_WRITE, FALSE, legacyMappingName);
-    }
-    if (!mapping) {
-        return;
-    }
-    if (const auto view = MapViewOfFile(mapping, FILE_MAP_WRITE, 0, 0, sizeof(LONG64))) {
-        const auto activity = sampleGameplay(static_cast<const vise_host_api_v1*>(user));
-        InterlockedExchange64(static_cast<LONG64*>(view), leonidacord::packGameplay(activity, now, version));
-        UnmapViewOfFile(view);
-    }
-    CloseHandle(mapping);
+    sharing = publishSnapshot(host, now) ||
+        publishPacked(host, now, packedMappingName, GameplayVersion::Packed) ||
+        publishPacked(host, now, legacyMappingName, GameplayVersion::Legacy);
 }
 
 }  // namespace
@@ -181,16 +312,25 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     if (!host->unregister_tick || !host->invoke_native || !api.has_capability("script_tick")) {
         return VISE_ERR_NOT_SUPPORTED;
     }
-    if (const auto status = vise::fill_info(info, "LeonidaCord", "1.0.3", "LeonidaCord"); status != VISE_OK) {
+    if (const auto status = vise::fill_info(info, "LeonidaCord", "1.1.0", "LeonidaCord"); status != VISE_OK) {
         return status;
     }
     leonidacord::gameplayMappingName(mappingName, GetCurrentProcessId(), GameplayVersion::Current);
+    leonidacord::gameplayMappingName(packedMappingName, GetCurrentProcessId(), GameplayVersion::Packed);
     leonidacord::gameplayMappingName(legacyMappingName, GetCurrentProcessId(), GameplayVersion::Legacy);
     nextSample = 0;
-    return api.register_tick(onTick, const_cast<vise_host_api_v1*>(host), &tick);
+    lastShot = 0;
+    sharing = false;
+    announced = false;
+    const auto status = api.register_tick(onTick, const_cast<vise_host_api_v1*>(host), &tick);
+    if (status == VISE_OK) {
+        modEvents.start(api);
+    }
+    return status;
 }
 
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1* host) {
+    modEvents.stop();
     vise::Host(host).unregister_tick(tick);
     tick = {};
 }

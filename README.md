@@ -7,7 +7,8 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 - Starts in the background and clears its activity when the game closes.
 - Restores the same session timer if you restart Discord while playing.
 - Shows Discord's GTA VI Game Profile with Xbox or PS5 artwork.
-- Can show an extra line such as **Driving in Vice City** with the optional VISE add-on.
+- Can show what you are doing and where, such as **Cruising at 80 km/h in Little Cuba, Vice City**, with the optional VISE add-on.
+- Lets other mods add their own text and places through an [SDK](documentation/SDK.md).
 
 ## Discord preview
 
@@ -19,7 +20,7 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 
 - Windows x64 and the Discord desktop app.
 - A working LarpCity, Vodka, or LarpMoreBetter installation. LeonidaCord works with **LarpCity v1.3.1** (likely supports newer versions, although untested.) through the stock `series-x.cmd` and `series-s.cmd` launchers and with **Vodka v0.7.7** and **LarpMoreBetter v0.8.1** through their native mod loaders. Earlier compatible launcher versions still work. [Vodka releases](https://github.com/skuza-oss/vodka/releases) · [LarpMoreBetter releases](https://github.com/larp-more-better/larp-more-better/releases)
-- For optional gameplay text, use the bundled setup with **VISE v0.7.1** and GTA VI **1.0.2.1**. [VISE compatibility](documentation/VISE.md#build-and-compatibility)
+- For optional gameplay text, use the bundled setup with **VISE v1.1.0** and GTA VI **1.0.2.1**. The add-on needs VISE v0.9.0 or newer. [VISE compatibility](documentation/VISE.md#build-and-compatibility)
 
 ## Install
 
@@ -34,7 +35,7 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 
 ## Settings
 
-Edit `leonidacord.ini` in the launcher folder you selected in Setup. Save the file and relaunch the game to apply changes.
+Edit `leonidacord.ini` in the launcher folder you selected in Setup. Changes apply within a few seconds, also while you play.
 
 ```ini
 game_profile = on
@@ -44,7 +45,7 @@ console = xbox
 text = off
 ```
 
-Set `console = ps5` for the PlayStation artwork. Click the game title in Discord to open the Game Profile. Set `text = on` to share movement, vehicle speed, wanted stars, and the active protagonist when VISE provides gameplay data. [Configuration](documentation/configuration.md) · [Full INI example](installer/leonidacord.example.ini)
+Set `console = ps5` for the PlayStation artwork. Click the game title in Discord to open the Game Profile. Set `text = on` to share movement, location, vehicle speed, wanted stars, and the active protagonist when VISE provides gameplay data. [Configuration](documentation/configuration.md) · [Full INI example](installer/leonidacord.example.ini)
 
 ## Update or uninstall
 
@@ -69,7 +70,8 @@ An SDK-free build produces the companion and a standalone Discord test tool. Pas
 | [How it works](documentation/how-it-works.md) | Launcher startup, session detection, and Discord IPC |
 | [Configuration](documentation/configuration.md) | Artwork, gameplay text, and what the activity shares |
 | [Installer and uninstall](documentation/installer.md) | File locations, updates, folder moves, and cleanup |
-| [Gameplay text with VISE](documentation/VISE.md) | The optional add-on, compatibility, and movement and region detection |
+| [Gameplay text with VISE](documentation/VISE.md) | The optional add-on, compatibility, and movement and location detection |
+| [SDK](documentation/SDK.md) | Text and places from other mods |
 | [Building and testing](documentation/building-and-testing.md) | Build variants, the Discord test tool, and release checks |
 | [Troubleshooting](documentation/troubleshooting.md) | Missing presence, artwork, gameplay text, and setup errors |
 | [Changelog](CHANGELOG.md) | Changes by version |

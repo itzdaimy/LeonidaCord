@@ -3,11 +3,11 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 - Starts in the background and clears its activity when the game closes.
 - Restores the same session timer if you restart Discord while playing.
 - Shows Discord's GTA VI Game Profile with Xbox or PS5 artwork.
-- Can show an extra line such as **Driving in Vice City** with the optional VISE add-on.
+- Can show what you are doing and where, such as **Cruising at 80 km/h in Little Cuba, Vice City**, with the optional VISE add-on.
 
 ## Settings
 
-Edit `leonidacord.ini` in the launcher folder you selected in Setup. Save the file and relaunch the game to apply changes.
+Edit `leonidacord.ini` in the launcher folder you selected in Setup. Changes apply within a few seconds, also while you play.
 
 ```ini
 game_profile = on
@@ -17,4 +17,4 @@ console = xbox
 text = off
 ```
 
-Set `console = ps5` for the PlayStation artwork. Click the game title in Discord to open the Game Profile. Set `text = on` to share movement, vehicle speed, wanted stars, and the active protagonist when VISE provides gameplay data.
+Set `console = ps5` for the PlayStation artwork. Click the game title in Discord to open the Game Profile. Set `text = on` to share movement, location, vehicle speed, wanted stars, and the active protagonist when VISE provides gameplay data.

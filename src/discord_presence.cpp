@@ -77,24 +77,22 @@ std::string field(std::string_view json, std::string_view key) {
 
 DiscordPresence::DiscordPresence(std::uint64_t applicationId, std::string_view artwork,
                                  std::uint64_t startUnixSeconds)
-    : applicationId_(applicationId), pipe_(INVALID_HANDLE_VALUE) {
-    std::string assets;
-    if (!artwork.empty()) {
-        assets = std::format(R"(,"assets":{{"large_image":"{}","large_text":"{}"}})",
-                             escape(artwork), gameName);
-    }
+    : applicationId_(applicationId), artwork_(artwork), pipe_(INVALID_HANDLE_VALUE) {
     const auto timestamps = startUnixSeconds == 0 ? std::string{}
         : std::format(R"(,"timestamps":{{"start":{}}})", startUnixSeconds * 1000);
-    activityFields_ = std::format(R"("name":"{}"{}{})", gameName, timestamps, assets);
+    activityFields_ = std::format(R"("name":"{}"{})", gameName, timestamps);
 }
 
 DiscordPresence::~DiscordPresence() {
     disconnect();
 }
 
-std::shared_ptr<const PublishResult> DiscordPresence::publish(std::string_view details, std::string_view state) {
+std::shared_ptr<const PublishResult> DiscordPresence::publish(std::string_view details, std::string_view state,
+                                                              std::string_view smallImage, std::string_view smallText) {
     details_ = limitActivityText(details);
     state_ = limitActivityText(state);
+    smallImage_ = smallImage;
+    smallText_ = limitActivityText(smallText);
     pending_ = std::make_shared<PublishResult>();
     nonce_ = std::to_string(++sequence_);
 
@@ -189,8 +187,17 @@ void DiscordPresence::sendActivity() {
         : std::format(R"(,"details":"{}")", escape(details_));
     const auto stateField = state_.empty() ? std::string{}
         : std::format(R"(,"state":"{}")", escape(state_));
-    const auto body = std::format(R"({{"cmd":"SET_ACTIVITY","args":{{"pid":{},"activity":{{{}{}{}}}}},"nonce":"{}"}})",
-                                  GetCurrentProcessId(), activityFields_, detailsField, stateField, nonce_);
+    std::string assets;
+    if (!artwork_.empty()) {
+        const auto smallText = smallText_.empty() ? std::string{}
+            : std::format(R"(,"small_text":"{}")", escape(smallText_));
+        const auto smallImage = smallImage_.empty() ? std::string{}
+            : std::format(R"(,"small_image":"{}"{})", escape(smallImage_), smallText);
+        assets = std::format(R"(,"assets":{{"large_image":"{}","large_text":"{}"{}}})",
+                             escape(artwork_), gameName, smallImage);
+    }
+    const auto body = std::format(R"({{"cmd":"SET_ACTIVITY","args":{{"pid":{},"activity":{{{}{}{}{}}}}},"nonce":"{}"}})",
+                                  GetCurrentProcessId(), activityFields_, assets, detailsField, stateField, nonce_);
     if (!send(Frame, body)) {
         fail("Discord closed the connection.");
     }

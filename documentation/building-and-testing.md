@@ -4,7 +4,7 @@
 
 - Windows x64, CMake 3.21 or newer on `PATH`, and Visual Studio with **Desktop development with C++**, MSVC, and a Windows SDK. The project uses C++20.
 - Inno Setup 6 for installer packaging. `build.bat` checks the standard system and per-user installation paths.
-- For the optional add-on, the [VISE v0.7.1 Developer SDK](https://github.com/letilav0/VISE/releases/tag/v0.7.1) directory containing `include\vise_game.hpp`.
+- For the optional add-on, the [VISE v1.1.0 Developer SDK](https://github.com/letilav0/VISE/releases/tag/v1.1.0) directory containing `include\vise_game.hpp`.
 
 The companion and the test tool build with the Windows SDK and the C++ standard library. The build needs neither a Discord SDK nor LarpCity or game files.
 
@@ -38,6 +38,14 @@ cmake -S . -B .\bin\build-basic -A x64 '-DLEONIDACORD_VISE_SDK:PATH='
 cmake --build .\bin\build-basic --config Release
 ```
 
+## Update the map areas
+
+`src/area_data.h` is generated from GTA VI 1.0.2.1. Use [RPFViewer](https://github.com/itzdaimy/RPFViewer-VI) to export each `map_regions*/all` file in `levels.rpf\levels\americas\gameshapes\americascommon.rpf` as XML, and extract `global` from `data.rpf\data\lang\american_final.rpf`. Then run the generator.
+
+```powershell
+python scripts\generate-areas.py C:\path\to\regions C:\path\to\global src\area_data.h
+```
+
 ## Test Discord without the game
 
 Open the Discord desktop app and close any running LeonidaCord session. From the repository root, run the test executable from your build variant.
@@ -56,8 +64,8 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 | --- | --- |
 | Base presence | Launch each stock profile without VISE. Check the game title, artwork, and elapsed time during startup. Close the game and confirm that the card clears. |
 | Reconnect | Start the game before Discord, then open Discord. Restart Discord while the game stays open. Check that the card returns with the original session timer. |
-| Game Profile and artwork | Switch `console` between `xbox` and `ps5` and relaunch after each edit. Check the icon and click the game title. Then set `game_profile = off` and verify the standard LeonidaCord card. |
-| Optional add-on | With a compatible VISE setup, enable `text`, relaunch, and compare the line while walking and driving. Check that missing or stale data clears the line while base presence continues. Set `text = off` and check after relaunch. |
+| Game Profile and artwork | Switch `console` between `xbox` and `ps5` while playing and check that the card follows within a few seconds. Check the icon, the small badge with `text = on`, and click the game title. Then set `game_profile = off` and verify the standard LeonidaCord card. |
+| Optional add-on | With a compatible VISE setup, enable `text` and compare the line while walking and driving. Compare the location with the in-game map in several neighborhoods, on water, and in the air. Fire a weapon, use the phone, and enter a building. Check that missing or stale data clears the line while base presence continues. Set `text = off` and check that the line disappears. |
 | Setup lifecycle | Install, repair, move to another test folder, and uninstall. Verify the installer manages its own hook and add-on, preserves edits to `leonidacord.ini`, and leaves existing personal script content and other plugins in place. |
 | Vodka | Select Vodka alone, then select both launchers with separate folders. In a disposable Vodka installation, check that shader preparation leaves Discord idle, Play starts presence, and quitting clears it. Disable the mod in Vodka and verify that reinstall preserves the disabled state and uninstall removes the managed files. |
 | LarpMoreBetter | In a disposable copy, press Play and check that presence starts and clears on exit. Disable the mod and the add-on in the **Mods** tab, rerun Setup, and verify that both stay disabled. Turn on **Clean Session** and check that Doctor reports it. Uninstall and verify that other mods remain. |
@@ -66,7 +74,7 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 
 ## Package a release
 
-The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. GitHub Actions uses the pinned VISE v0.7.1 SDK headers to compile the add-on included in the bundled installer. [VISE v0.7.1 release](https://github.com/letilav0/VISE/releases/tag/v0.7.1)
+The [Build workflow](../.github/workflows/build.yml) runs on pushes to `main`, pull requests, and manual runs. It builds both Windows x64 installers and uploads them together as the `LeonidaCord-Windows-x64` artifact. GitHub Actions uses the pinned VISE v1.1.0 SDK headers to compile the add-on included in the bundled installer. [VISE v1.1.0 release](https://github.com/letilav0/VISE/releases/tag/v1.1.0)
 
 Set `AppVersion` in [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss) and run the applicable manual checks before tagging. Give the release a matching level-two heading in [`CHANGELOG.md`](../CHANGELOG.md), such as `## v1.0.4 (2026-12-13)`, and push the matching tag `v1.0.4`. The [Release workflow](../.github/workflows/release.yml) reads that section from the tagged commit and attaches both installers to the GitHub release.
 

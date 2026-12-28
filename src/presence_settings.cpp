@@ -21,6 +21,12 @@ constexpr std::uint64_t gtaCatalogAppId = 1445160676522856458;
 constexpr std::string_view ps5Artwork =
     "https://image.api.playstation.com/vulcan/ap/rnd/202606/1818/9f51f0ccdb65bd29c36a0907a738c2902a712f03e2fd6470.png";
 
+constexpr std::string_view xboxArtwork =
+    "https://cdn.discordapp.com/app-icons/1445160676522856458/251322eb2a778edc62ecce8d791e3701.png?size=512";
+constexpr std::string_view iconFolder =
+    "https://raw.githubusercontent.com/itzdaimy/LeonidaCord/main/documentation/images/icons/";
+constexpr std::string_view placePrefix = "place_";
+
 constexpr std::array<Replacement, static_cast<unsigned>(GameplayState::Count)> movementDefaults{{
     {"", ""},
     {"label_on_foot", "On foot"},
@@ -41,6 +47,9 @@ constexpr std::array<Replacement, static_cast<unsigned>(GameplayState::Count)> m
     {"label_climbing", "Climbing"},
     {"label_sprinting", "Sprinting"},
     {"label_incapacitated", "Incapacitated"},
+    {"label_fighting", "In combat"},
+    {"label_on_phone", "On the phone"},
+    {"label_indoors", "Inside a building"},
 }};
 
 constexpr std::array<Replacement, static_cast<unsigned>(Region::Count)> locationDefaults{{
@@ -117,6 +126,46 @@ std::string substitute(std::string_view pattern, std::initializer_list<Replaceme
     return std::string(trim(result));
 }
 
+std::string placeKey(std::string_view name) {
+    std::string key(placePrefix);
+    for (const char c : name) {
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            key += c;
+        } else if (c >= 'A' && c <= 'Z') {
+            key += static_cast<char>(c - 'A' + 'a');
+        } else if (c != '\'' && key.back() != '_') {
+            key += '_';
+        }
+    }
+    return key;
+}
+
+std::string nameOf(const PlaceName& place, const PresenceSettings& settings) {
+    if (place.name.empty()) {
+        return {};
+    }
+    const auto renamed = settings.placeNames.find(placeKey(place.name.view()));
+    return renamed == settings.placeNames.end() ? std::string(place.name.view()) : renamed->second;
+}
+
+std::string describe(const Place& place, const PresenceSettings& settings) {
+    const auto phrase = [](const PlaceName& part, std::string_view name) {
+        return part.prefix.empty() ? std::string(name) : std::string(part.prefix.view()) + ' ' + std::string(name);
+    };
+    const auto city = settings.locationDetail == LocationDetail::County ? std::string{} : nameOf(place.city, settings);
+    if (settings.locationDetail == LocationDetail::Area) {
+        if (const auto area = nameOf(place.area, settings); !area.empty()) {
+            const bool addCity = !place.standalone && !city.empty() && city != area;
+            return phrase(place.area, area) + (addCity ? ", " + city : "");
+        }
+    }
+    if (!city.empty()) {
+        return phrase(place.city, city);
+    }
+    const auto county = nameOf(place.county, settings);
+    return county.empty() ? std::string{} : phrase(place.county, county);
+}
+
 } 
 
 PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::ostream& warnings) {
@@ -170,6 +219,15 @@ PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::os
         invalid("speed_unit", "mph");
     }
 
+    const auto detail = setting("location_detail", "area");
+    if (detail != "area" && detail != "city" && detail != "county") {
+        invalid("location_detail", "area");
+    }
+    const auto icon = setting("small_icon", "auto");
+    if (icon != "auto" && icon != "character" && icon != "wanted" && icon != "off") {
+        invalid("small_icon", "auto");
+    }
+
     PresenceSettings settings{
         .artworkKey = std::string(image == "off" ? std::string_view{} : image),
         .gameProfile = toggle("game_profile", true),
@@ -180,6 +238,11 @@ PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::os
         .showWanted = toggle("show_wanted", true),
         .showCharacter = toggle("show_character", true),
         .showSpeed = toggle("show_speed", true),
+        .showMods = toggle("show_mods", true),
+        .locationDetail = detail == "city" ? LocationDetail::City
+            : detail == "county" ? LocationDetail::County : LocationDetail::Area,
+        .smallIcon = icon == "off" ? SmallIcon::Off : icon == "character" ? SmallIcon::Character
+            : icon == "wanted" ? SmallIcon::Wanted : SmallIcon::Auto,
         .metricSpeed = unit == "kmh",
         .speedMinimum = number("speed_min", 5, 0, 100),
         .speedStep = number("speed_step", 5, 1, 25),
@@ -200,12 +263,18 @@ PresenceSettings readPresenceSettings(const std::filesystem::path& path, std::os
         const auto [key, value] = locationDefaults[i];
         settings.locations[i] = setting(key, value);
     }
+    for (auto entry = entries.lower_bound(placePrefix);
+         entry != entries.end() && entry->first.starts_with(placePrefix); ++entry) {
+        settings.placeNames[entry->first] = setting(entry->first, "");
+    }
     return settings;
 }
 
 DiscordCard selectDiscordCard(const PresenceSettings& settings, bool useGameProfile) {
     if (useGameProfile) {
-        return {gtaCatalogAppId, settings.consoleArtwork == ConsoleArtwork::Ps5 ? ps5Artwork : std::string_view{}};
+        const bool needsBackdrop = settings.gameplayText && settings.smallIcon != SmallIcon::Off;
+        return {gtaCatalogAppId, settings.consoleArtwork == ConsoleArtwork::Ps5 ? ps5Artwork
+            : needsBackdrop ? xboxArtwork : std::string_view{}};
     }
     return {leonidaCordAppId, settings.artworkKey};
 }
@@ -223,6 +292,9 @@ GameplayText formatGameplay(const GameplayActivity& activity, const PresenceSett
     std::string wanted;
     std::string character;
     std::string speed;
+    std::string icon;
+    std::string iconText;
+    const auto mod = settings.showMods ? activity.mod : ModText{};
     const auto unit = settings.metricSpeed ? "km/h" : "mph";
 
     if (!transition) {
@@ -242,24 +314,43 @@ GameplayText formatGameplay(const GameplayActivity& activity, const PresenceSett
                 }
             }
         }
-        if (settings.showLocation && region < settings.locations.size() && !settings.locations[region].empty()) {
-            location = " " + settings.locations[region];
+        if (settings.showLocation) {
+            location = activity.place == Place{} && region < settings.locations.size()
+                ? settings.locations[region] : describe(activity.place, settings);
+            if (!mod.location.empty()) {
+                location = mod.location.view();
+            }
+            if (!location.empty()) {
+                location.insert(0, 1, ' ');
+            }
         }
         if (settings.showWanted && activity.wantedStars > 0 && activity.wantedStars <= 6) {
             const auto stars = std::to_string(activity.wantedStars);
             const auto& pattern = activity.wantedStars == 1 ? settings.wantedSingularLabel : settings.wantedLabel;
             wanted = substitute(pattern, {{"{stars}", stars}});
+            if (settings.smallIcon == SmallIcon::Auto || settings.smallIcon == SmallIcon::Wanted) {
+                icon = "wanted-" + stars;
+                iconText = wanted;
+            }
         }
         if (settings.showCharacter) {
             const auto identity = activity.character == Character::Jason ? "Jason"
                 : activity.character == Character::Lucia ? "Lucia" : "";
             if (*identity) {
                 character = substitute(settings.characterLabel, {{"{character}", identity}});
+                if (icon.empty() && (settings.smallIcon == SmallIcon::Auto ||
+                                     settings.smallIcon == SmallIcon::Character)) {
+                    icon = activity.character == Character::Jason ? "jason" : "lucia";
+                    iconText = identity;
+                }
             }
         }
     }
 
-    if (label.empty() && location.empty() && wanted.empty() && character.empty() && speed.empty()) {
+    if (!mod.activity.empty()) {
+        label = mod.activity.view();
+    }
+    if (mod.details.empty() && mod.state.empty() && label.empty() && location.empty() && wanted.empty() && character.empty() && speed.empty()) {
         return {};
     }
     std::string context = wanted;
@@ -269,12 +360,30 @@ GameplayText formatGameplay(const GameplayActivity& activity, const PresenceSett
         }
         context += character;
     }
+    const auto placeToken = [&](const PlaceName& place) {
+        return transition || !settings.showLocation ? std::string{} : nameOf(place, settings);
+    };
+    const auto area = placeToken(activity.place.area);
+    const auto city = placeToken(activity.place.city);
+    const auto county = placeToken(activity.place.county);
     const auto render = [&](std::string_view format) {
         return substitute(format, {{"{activity}", label}, {"{location}", location}, {"{wanted}", wanted},
+                                   {"{area}", area}, {"{city}", city}, {"{county}", county},
                                    {"{character}", character}, {"{context}", context}, {"{speed}", speed},
                                    {"{unit}", speed.empty() ? "" : unit}});
     };
-    return {render(settings.detailsFormat), render(settings.stateFormat)};
+    GameplayText text{render(settings.detailsFormat), render(settings.stateFormat)};
+    if (!mod.details.empty()) {
+        text.details = mod.details.view();
+    }
+    if (!mod.state.empty()) {
+        text.state = mod.state.view();
+    }
+    if (!icon.empty()) {
+        text.icon = std::string(iconFolder) + icon + ".png";
+        text.iconText = std::move(iconText);
+    }
+    return text;
 }
 
 } 

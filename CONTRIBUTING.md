@@ -27,5 +27,5 @@ Remove personal paths, account details, saves, and game files before posting. Fo
 - Keep the base companion usable with stock LarpCity and the build usable without VISE.
 - Use LarpCity's `user.ps1` hook. Keep startup failure handling local to the companion so LarpCity can continue launching the game.
 - Preserve the runner's original start timestamp across Discord reconnects and activity updates.
-- Keep gameplay text opt-in. The add-on should read gameplay through VISE's SDK and send only a movement and an approximate region to the companion.
+- Keep gameplay text opt-in. The add-on should read gameplay through VISE's SDK and send only what the card can show to the companion, never coordinates.
 - Preserve user-authored launcher settings, configuration, and unrelated plugins on repair and uninstall.

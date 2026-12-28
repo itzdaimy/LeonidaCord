@@ -210,7 +210,7 @@ function Get-SettingsEdit([string]$Directory) {
     if (-not $additions) { return }
 
     $suffix = '; LeonidaCord settings added by Setup' + $newline +
-        '; Remove the leading semicolon to customize an option. Relaunch the game after editing.' +
+        '; Remove the leading semicolon to customize an option.' +
         $newline + $newline + ($additions -join ($newline + $newline)) + $newline
     if ($source.Text.Length -gt 0) {
         $suffix = $newline + $suffix
@@ -506,7 +506,7 @@ function Restore-DefaultSettings([string]$Directory, [string]$StateFile) {
     $edits += @{ Path = $path; Before = $before; After = $defaults }
     Invoke-Edits $edits $false
     if ($null -ne $before) { "Previous settings saved to $backupPath" }
-    'Default settings restored. Relaunch the game to apply them.'
+    'Default settings restored.'
 }
 
 function Remove-EmptyModDirectory([string]$Path) {

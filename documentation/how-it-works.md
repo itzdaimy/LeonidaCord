@@ -18,7 +18,7 @@ flowchart TD
 2. The LeonidaCord block in `user.ps1` passes the launcher PID and expected runner path to the background companion.
 3. The companion reads the launcher's creation time through Windows and waits up to 20 seconds for its direct child `larp.exe`. The child's executable path must match the selected LarpCity installation. Its creation time must be on or after the launcher's.
 4. A Windows mutex allows one companion to manage presence per Windows session. The companion reads `leonidacord.ini` and uses the matched runner's creation time as the start of the activity.
-5. While the runner is alive, the companion publishes activity and retries when Discord is unavailable. Reconnects and gameplay text updates reuse the runner's original start timestamp.
+5. While the runner is alive, the companion publishes activity and retries when Discord is unavailable. It checks `leonidacord.ini` every second and applies changes to the running session. Reconnects and gameplay text updates reuse the runner's original start timestamp.
 6. When the runner exits, the companion requests an activity clear if it has an open, ready Discord connection, briefly processes replies, and exits.
 
 Vodka loads `LeonidaCordVodka.dll` for game execution through its native mod loader. The DLL starts the companion with the runner's PID, creation time, and executable path. The companion verifies that process and uses the same Discord session lifecycle, including gameplay samples from the optional VISE add-on when `text = on`. [Vodka launch code](https://github.com/skuza-oss/vodka/blob/v0.7.6/apps/larp/src/main.rs#L345-L360)
@@ -27,7 +27,7 @@ LarpMoreBetter uses the same DLL, installed as `mods\LeonidaCord.dll`. Its runne
 
 ## Discord IPC
 
-The companion opens one of Discord's local named pipes, `\\.\pipe\discord-ipc-0` through `discord-ipc-9`. It sends the public Discord application ID in the handshake, waits for `READY`, and publishes with `SET_ACTIVITY`. The activity contains the game name and can include artwork, a start timestamp, and the `details` and `state` gameplay fields. The [Discord test tool](building-and-testing.md#test-discord-without-the-game) uses the same IPC implementation. [Discord RPC reference](https://github.com/discord/discord-api-docs/blob/main/developers/topics/rpc.mdx#set_activity)
+The companion opens one of Discord's local named pipes, `\\.\pipe\discord-ipc-0` through `discord-ipc-9`. It sends the public Discord application ID in the handshake, waits for `READY`, and publishes with `SET_ACTIVITY`. The activity contains the game name and can include artwork, a small icon, a start timestamp, and the `details` and `state` gameplay fields. The [Discord test tool](building-and-testing.md#test-discord-without-the-game) uses the same IPC implementation. [Discord RPC reference](https://github.com/discord/discord-api-docs/blob/main/developers/topics/rpc.mdx#set_activity)
 
 Activity responses are matched by nonce. The companion allows up to 10 seconds for a publish acknowledgement, retries unavailable publishes after 5 seconds, and refreshes an acknowledged activity after 15 seconds. The IPC connection also answers pings and handles pipe closure. A clear request uses `SET_ACTIVITY` with the companion's process ID and omits the activity body.
 
@@ -42,6 +42,9 @@ Activity responses are matched by nonce. The companion allows up to 10 seconds f
 | [`src/discord_presence.cpp`](../src/discord_presence.cpp) | Discord IPC framing, handshake, publish acknowledgement, and clear |
 | [`src/presence.cpp`](../src/presence.cpp) | Console tool for testing Discord independently |
 | [`src/vise_gameplay.cpp`](../src/vise_gameplay.cpp) | VISE tick callback and read-only gameplay sampling |
+| [`src/areas.cpp`](../src/areas.cpp) | Location lookup in the generated map areas and places from mods |
+| [`src/mod_events.cpp`](../src/mod_events.cpp) | Events from and to other mods |
 | [`src/gameplay_activity.h`](../src/gameplay_activity.h) | Shared memory format and stale sample detection |
+| [`sdk/leonidacord.hpp`](../sdk/leonidacord.hpp) | C++ header for other mods |
 | [`installer/LeonidaCord.iss`](../installer/LeonidaCord.iss) | Inno Setup wizard, payload, and uninstall entry |
 | [`installer/manage-hook.ps1`](../installer/manage-hook.ps1) | Setup preflight, file updates, and integration cleanup |
