@@ -60,10 +60,12 @@ int wmain(int argc, wchar_t** argv) {
     const auto doctorDirectory = std::filesystem::path(executable).parent_path();
     std::error_code fileError;
     const bool lmb = std::filesystem::exists(doctorDirectory / "larp-launcher.exe", fileError);
-    const bool vodka = !lmb && (_wcsicmp(doctorDirectory.filename().c_str(), L"bin") != 0 ||
+    const bool tequila = !lmb && (std::filesystem::exists(doctorDirectory / "tequila.exe", fileError) ||
+        std::filesystem::exists(doctorDirectory / "tequila-launcher.exe", fileError));
+    const bool vodka = !lmb && !tequila && (_wcsicmp(doctorDirectory.filename().c_str(), L"bin") != 0 ||
         std::filesystem::exists(doctorDirectory / "vodka.exe", fileError) ||
         std::filesystem::exists(doctorDirectory / "vodka-launcher.exe", fileError));
-    const auto launcherDirectory = lmb || vodka ? doctorDirectory : doctorDirectory.parent_path();
+    const auto launcherDirectory = lmb || tequila || vodka ? doctorDirectory : doctorDirectory.parent_path();
     if (argc == 2 && std::wstring_view(argv[1]) == L"--settings") {
         return printSettings(launcherDirectory / "leonidacord.ini");
     }
@@ -77,10 +79,12 @@ int wmain(int argc, wchar_t** argv) {
     const auto powershell = std::filesystem::path(systemDirectory) /
         L"WindowsPowerShell\\v1.0\\powershell.exe";
 
-    for (const auto variable : {L"LEONIDACORD_DOCTOR_LARP", L"LEONIDACORD_DOCTOR_VODKA", L"LEONIDACORD_DOCTOR_LMB"}) {
+    for (const auto variable : {L"LEONIDACORD_DOCTOR_LARP", L"LEONIDACORD_DOCTOR_VODKA",
+                                L"LEONIDACORD_DOCTOR_LMB", L"LEONIDACORD_DOCTOR_TEQUILA"}) {
         SetEnvironmentVariableW(variable, nullptr);
     }
     const auto folderVariable = lmb ? L"LEONIDACORD_DOCTOR_LMB"
+        : tequila ? L"LEONIDACORD_DOCTOR_TEQUILA"
         : vodka ? L"LEONIDACORD_DOCTOR_VODKA" : L"LEONIDACORD_DOCTOR_LARP";
     std::wstring script(std::size(doctorScript), L'\0');
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, doctorScript, -1, script.data(),

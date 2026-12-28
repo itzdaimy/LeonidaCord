@@ -6,7 +6,8 @@ param(
     [string]$AppDirectory,
     [string]$LarpDirectory,
     [string]$VodkaDirectory,
-    [string]$LmbDirectory
+    [string]$LmbDirectory,
+    [string]$TequilaDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -268,10 +269,17 @@ function Get-FullFolder([string]$Directory) {
 $vodkaLauncher = @{
     Name = 'Vodka'; StateFile = 'vodka-install.json'; Executables = 'vodka.exe', 'vodka-launcher.exe'
     Mod = 'mods\LeonidaCordVodka'; Plugins = 'plugins'; ModsPage = 'Vodka Mods'
+    DisabledMods = 'mods\LeonidaCordVodka.dll.disabled', 'mods\LeonidaCordVodka.dll.off'
 }
 $lmbLauncher = @{
     Name = 'LarpMoreBetter'; StateFile = 'lmb-install.json'; Executables = 'larp-launcher.exe', 'bin\larp.exe'
     Mod = 'mods\LeonidaCord'; Plugins = 'bin\plugins'; ModsPage = "LarpMoreBetter's Mods tab"
+    DisabledMods = 'mods\LeonidaCord.dll.disabled', 'mods\LeonidaCord.dll.off'
+}
+$tequilaLauncher = @{
+    Name = 'Tequila'; StateFile = 'tequila-install.json'; Executables = 'tequila.exe', 'tequila-launcher.exe'
+    Mod = 'mods\LeonidaCord'; Plugins = 'plugins'; ModsPage = "Tequila's Mods page"
+    DisabledMods = @('mods\disabled\LeonidaCord.dll')
 }
 
 function Test-ModLauncherFolder($Launcher, [string]$Directory) {
@@ -294,9 +302,8 @@ function Get-ModConfig {
 }
 
 function Get-ModCopies($Launcher, [string]$Directory) {
-    $modPath = Join-Path $Directory ($Launcher.Mod + '.dll')
-    foreach ($suffix in '', '.disabled', '.off') {
-        $candidate = $modPath + $suffix
+    foreach ($file in @($Launcher.Mod + '.dll') + $Launcher.DisabledMods) {
+        $candidate = Join-Path $Directory $file
         if ($null -ne (Read-Bytes $candidate)) { $candidate }
     }
 }
@@ -391,9 +398,8 @@ function Get-ModLauncherChanges($Launcher, [string]$Target, [string]$PayloadDire
     }
 
     if ($previous.Folder -and $Target -ine $previous.Folder) {
-        $oldModPath = Join-Path $previous.Folder ($Launcher.Mod + '.dll')
-        foreach ($suffix in '', '.disabled', '.off') {
-            $oldMod = Get-ModFileEdit ($oldModPath + $suffix) $null $previous.ModHash
+        foreach ($file in @($Launcher.Mod + '.dll') + $Launcher.DisabledMods) {
+            $oldMod = Get-ModFileEdit (Join-Path $previous.Folder $file) $null $previous.ModHash
             if ($null -ne $oldMod) { $edits += $oldMod }
         }
         $oldConfig = Get-ModFileEdit (Join-Path $previous.Folder ($Launcher.Mod + '.ini')) $null $previous.ConfigHash
@@ -461,7 +467,7 @@ function Get-ModLauncherInspection($Launcher, [string]$Directory) {
         if (-not (Test-SameBytes (Read-Bytes (Join-Path $Directory ($Launcher.Mod + '.ini'))) (Get-ModConfig))) {
             throw "The $name mod configuration is missing or points to a different companion. Run Repair."
         }
-        if ($mods[0].EndsWith('.dll', [StringComparison]::OrdinalIgnoreCase)) {
+        if ($mods[0] -ieq (Join-Path $Directory ($Launcher.Mod + '.dll'))) {
             [pscustomobject]@{ Status = 'PASS'; Name = "$name mod"; Detail = 'The startup mod is present and points to the installed companion.' }
         } else {
             [pscustomobject]@{ Status = 'WARN'; Name = "$name mod"; Detail = "The startup mod is disabled. Enable LeonidaCord in $($Launcher.ModsPage) to share your activity." }
@@ -606,6 +612,9 @@ $modDirectory = $VodkaDirectory
 if ($LmbDirectory) {
     $modLauncher = $lmbLauncher
     $modDirectory = $LmbDirectory
+} elseif ($TequilaDirectory) {
+    $modLauncher = $tequilaLauncher
+    $modDirectory = $TequilaDirectory
 }
 
 if ($Action -eq 'Inspect') {
@@ -616,7 +625,7 @@ if ($Action -eq 'Inspect') {
 $operationLock = $null
 try {
     if ($Action -in 'Repair', 'RestoreSettings') {
-        if (@($LarpDirectory, $VodkaDirectory, $LmbDirectory | Where-Object { $_ }).Count -ne 1) {
+        if (@($LarpDirectory, $VodkaDirectory, $LmbDirectory, $TequilaDirectory | Where-Object { $_ }).Count -ne 1) {
             throw 'Choose one launcher folder.'
         }
         $newLock = $false
@@ -632,7 +641,7 @@ try {
         exit 0
     }
     if ($Action -eq 'Repair') {
-        if (Get-Process -Name 'larp', 'larp-znver5', 'larp-alderlake', 'vodka', 'LeonidaCord', 'LeonidaCordPresence' -ErrorAction SilentlyContinue) {
+        if (Get-Process -Name 'larp', 'larp-znver5', 'larp-alderlake', 'vodka', 'tequila', 'LeonidaCord', 'LeonidaCordPresence' -ErrorAction SilentlyContinue) {
             throw 'Close the game and wait for LeonidaCord to exit before repairing.'
         }
         $repairPayload = Join-Path $AppDirectory 'repair'
@@ -674,9 +683,9 @@ try {
     $newState = $null
     $oldPluginDirectory = ''
     $target = ''
-    $modTargets = @{ Vodka = ''; LarpMoreBetter = '' }
+    $modTargets = @{ Vodka = ''; LarpMoreBetter = ''; Tequila = '' }
     if ($Action -in 'Check', 'Apply') {
-        if (-not $LarpDirectory -and -not $VodkaDirectory -and -not $LmbDirectory) { throw 'Choose at least one launcher folder.' }
+        if (-not ($LarpDirectory -or $VodkaDirectory -or $LmbDirectory -or $TequilaDirectory)) { throw 'Choose at least one launcher folder.' }
         if ($VodkaDirectory) {
             Test-ModLauncherFolder $vodkaLauncher $VodkaDirectory
             $modTargets.Vodka = Get-FullFolder $VodkaDirectory
@@ -684,8 +693,13 @@ try {
         if ($LmbDirectory) {
             Test-ModLauncherFolder $lmbLauncher $LmbDirectory
             $modTargets.LarpMoreBetter = Get-FullFolder $LmbDirectory
-            if ($modTargets.LarpMoreBetter -ieq $modTargets.Vodka) { throw 'Select separate folders for Vodka and LarpMoreBetter.' }
         }
+        if ($TequilaDirectory) {
+            Test-ModLauncherFolder $tequilaLauncher $TequilaDirectory
+            $modTargets.Tequila = Get-FullFolder $TequilaDirectory
+        }
+        $folders = @($modTargets.Values | Where-Object { $_ })
+        if (@($folders | Sort-Object -Unique).Count -ne $folders.Count) { throw 'Select a separate folder for each launcher.' }
     }
     if ($Action -eq 'Repair' -or ($Action -ne 'Remove' -and $LarpDirectory)) {
         Test-LarpFolder $LarpDirectory
@@ -752,7 +766,7 @@ try {
     $edits += @{ Path = $statePath; Before = $stateBytes; After = $newState }
     $oldModDirectories = @()
     if ($Action -ne 'Repair') {
-        foreach ($launcher in $vodkaLauncher, $lmbLauncher) {
+        foreach ($launcher in $vodkaLauncher, $lmbLauncher, $tequilaLauncher) {
             $changes = Get-ModLauncherChanges $launcher $modTargets[$launcher.Name]
             $edits += $changes.Edits
             $oldModDirectories += $changes.OldDirectories

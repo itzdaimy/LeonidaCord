@@ -2,7 +2,7 @@
 
 ## LeonidaCord Doctor
 
-Double-click `bin\leonidacord-doctor.exe` in your LarpCity folder or `leonidacord-doctor.exe` beside `vodka.exe` or `larp-launcher.exe`. Doctor checks the LarpCity hook or the startup mod, the companion, settings, VISE files when relevant, and the local Discord connection. Check your profile to see how Discord displays the activity.
+Double-click `bin\leonidacord-doctor.exe` in your LarpCity folder or `leonidacord-doctor.exe` beside `vodka.exe`, `larp-launcher.exe`, or `tequila.exe`. Doctor checks the LarpCity hook or the startup mod, the companion, settings, VISE files when relevant, and the local Discord connection. Check your profile to see how Discord displays the activity.
 
 - **Test Discord** publishes a test card using the selected Game Profile and artwork settings for eight seconds, then clears it. Close GTA VI before running the test.
 - **Repair** restores the companion, the selected launcher's managed integration, and the optional add-on from the installed setup. It adds missing settings and keeps existing choices. Close GTA VI before running Repair.
@@ -18,10 +18,13 @@ Double-click `bin\leonidacord-doctor.exe` in your LarpCity folder or `leonidacor
 | No activity shows in Discord | Open the desktop app and check activity sharing. Start the game with `series-x.cmd` or `series-s.cmd` from the folder you selected in setup. The companion log shows whether it attached to the runner and whether Discord acknowledged the activity. |
 | The game opens, but there's no companion log | Confirm the LeonidaCord block is present in the selected folder's `user.ps1`. Close the game and rerun setup for that folder if the block is missing. |
 | LarpMoreBetter starts the game, but no activity shows | Turn off **Clean Session** in the **Mods** tab and check that `LeonidaCord.dll` is enabled there. `logs\play.log.err` lists each mod the runner loaded. |
+| Tequila starts the game, but no activity shows | In the **Mods** page, turn mods on and check that `LeonidaCord.dll` is enabled. If `LARP_NO_MODS=1` is set in Windows, remove it. |
+| Discord shows two GTA VI cards with Tequila | Turn off **Discord Rich Presence** in Tequila under **Settings > Game & Paths**. |
+| Tequila runs a little slower with LeonidaCord | Tequila turns off its job-system CPU hooks while any mod is loaded. If LeonidaCord is your only mod, you can set the environment variable `LARP_MODS_KEEP_JOB_HOOKS=1` to keep them. [Tequila mods guide](https://github.com/recompdev/tequila/blob/v0.8.1/docs/mods.md) |
 | The console artwork did not apply | Check that you edited `leonidacord.ini` in the folder for the launcher you use. Set `game_profile = on` and choose `console = xbox` or `console = ps5`. |
 | `text` is missing from an older INI | Rerun bundled setup with the same launcher folder selected. It appends the missing setting and keeps existing choices. |
 | The gameplay add-on is missing | Run `LeonidaCord-Setup.exe` to install the add-on. `LeonidaCord-Basic-Setup.exe` provides the base companion. |
-| Base presence works but the gameplay line is missing | Check for `LeonidaCordVise.asi` in `bin\plugins` for LarpCity and LarpMoreBetter or `plugins` for Vodka, VISE v0.9.0 or newer, and `text = on`. Load into gameplay. See [Gameplay text with VISE](VISE.md). |
+| Base presence works but the gameplay line is missing | Check for `LeonidaCordVise.asi` in `bin\plugins` for LarpCity and LarpMoreBetter or `plugins` for Vodka and Tequila, VISE v0.9.0 or newer, and `text = on`. Load into gameplay. See [Gameplay text with VISE](VISE.md). |
 | The card shows text you did not expect | Another mod may have set it. `LeonidaCord.log` names the mod. Set `show_mods = off` to ignore mods. |
 | Setup cannot update `user.ps1` or another integration file | Close GTA VI, close any editor holding the file open, and read the first error in the setup log. For a syntax error in a custom hook, correct that script and rerun setup. |
 

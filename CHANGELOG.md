@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.1 (2026-12-28)
+
+- Added support for Tequila v0.8.1, in both Classic and Native. Select it in Setup, then play as usual. It can be installed alongside the other launchers.
+- LeonidaCord shows up in Tequila's **Mods** page, and Setup and Doctor keep it disabled if you turn it off there.
+- Added LeonidaCord Doctor beside `tequila.exe`. It warns when all mods are off or when Tequila's own Discord Rich Presence is on.
+- The card now returns after the game restarts itself, such as from Tequila's F1 menu.
+
 ## v1.1.0 (2026-12-28)
 
 - Replaced the five rough regions with the game's own map areas. The card can show neighborhoods, cities and towns, counties, and named water, such as **Cruising at 80 km/h in Little Cuba, Vice City**.

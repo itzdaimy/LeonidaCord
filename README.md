@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play through LarpCity, Vodka, or LarpMoreBetter on Windows. Set it up once, then use your usual launcher. Discord shows the game title, artwork, and how long you've been playing.
+LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play through LarpCity, Vodka, LarpMoreBetter, or Tequila on Windows. Set it up once, then use your usual launcher. Discord shows the game title, artwork, and how long you've been playing.
 
 - Starts in the background and clears its activity when the game closes.
 - Restores the same session timer if you restart Discord while playing.
@@ -19,14 +19,14 @@ LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play thro
 ## Requirements
 
 - Windows x64 and the Discord desktop app.
-- A working LarpCity, Vodka, or LarpMoreBetter installation. LeonidaCord works with **LarpCity v1.3.1** (likely supports newer versions, although untested.) through the stock `series-x.cmd` and `series-s.cmd` launchers and with **Vodka v0.7.7** and **LarpMoreBetter v0.8.1** through their native mod loaders. Earlier compatible launcher versions still work. [Vodka releases](https://github.com/skuza-oss/vodka/releases) · [LarpMoreBetter releases](https://github.com/larp-more-better/larp-more-better/releases)
+- A working LarpCity, Vodka, LarpMoreBetter, or Tequila installation. LeonidaCord works with **LarpCity v1.3.1** (likely supports newer versions, although untested.) through the stock `series-x.cmd` and `series-s.cmd` launchers and with **Vodka v0.7.7**, **LarpMoreBetter v0.8.1**, and **Tequila v0.8.1** through their native mod loaders. Earlier compatible launcher versions still work. [Vodka releases](https://github.com/skuza-oss/vodka/releases) · [LarpMoreBetter releases](https://github.com/larp-more-better/larp-more-better/releases) · [Tequila releases](https://github.com/recompdev/tequila/releases)
 - For optional gameplay text, use the bundled setup with **VISE v1.1.0** and GTA VI **1.0.2.1**. The add-on needs VISE v0.9.0 or newer. [VISE compatibility](documentation/VISE.md#build-and-compatibility)
 
 ## Install
 
 1. Get a setup from [Releases](https://github.com/itzdaimy/LeonidaCord/releases) when one is available, or [build it yourself](documentation/building-and-testing.md).
-2. Close GTA VI and run setup. Select **Larp**, **Vodka**, **LarpMoreBetter**, or any combination. For Larp, choose the folder with `series-x.cmd` and `series-s.cmd`. For Vodka, choose the folder with `vodka.exe` and `vodka-launcher.exe`. For LarpMoreBetter, choose the folder with `larp-launcher.exe`.
-3. Open Discord and launch GTA VI as usual. In Vodka, leave native mods enabled and click **Play**. In LarpMoreBetter, leave **Clean Session** off and click **Play**. Make sure Discord's activity sharing is enabled if you want others to see your card.
+2. Close GTA VI and run setup. Select **Larp**, **Vodka**, **LarpMoreBetter**, **Tequila**, or any combination. For Larp, choose the folder with `series-x.cmd` and `series-s.cmd`. For Vodka, choose the folder with `vodka.exe` and `vodka-launcher.exe`. For LarpMoreBetter, choose the folder with `larp-launcher.exe`. For Tequila, choose the folder with `tequila.exe` and `tequila-launcher.exe`.
+3. Open Discord and launch GTA VI as usual. In Vodka, leave native mods enabled and click **Play**. In LarpMoreBetter, leave **Clean Session** off and click **Play**. In Tequila, keep mods turned on in the **Mods** page and play in Classic or Native. Make sure Discord's activity sharing is enabled if you want others to see your card.
 
 | Setup | What it installs |
 | --- | --- |
@@ -49,7 +49,7 @@ Set `console = ps5` for the PlayStation artwork. Click the game title in Discord
 
 ## Update or uninstall
 
-Open `bin\leonidacord-doctor.exe` inside your LarpCity folder or `leonidacord-doctor.exe` beside `vodka.exe` or `larp-launcher.exe`. Doctor can check your setup, test Discord, repair LeonidaCord, restore its default settings, or create a ZIP for a GitHub issue. Close GTA VI before testing Discord or repairing. [Troubleshooting](documentation/troubleshooting.md#leonidacord-doctor)
+Open `bin\leonidacord-doctor.exe` inside your LarpCity folder or `leonidacord-doctor.exe` beside `vodka.exe`, `larp-launcher.exe`, or `tequila.exe`. Doctor can check your setup, test Discord, repair LeonidaCord, restore its default settings, or create a ZIP for a GitHub issue. Close GTA VI before testing Discord or repairing. [Troubleshooting](documentation/troubleshooting.md#leonidacord-doctor)
 
 Run setup again to update LeonidaCord, change launcher selections, or move an integration to a new folder. To remove it, uninstall **LeonidaCord** from Windows **Installed apps**. Setup keeps your `leonidacord.ini` and your own launcher settings. See [Installer and uninstall](documentation/installer.md).
 
@@ -82,4 +82,4 @@ See [Contributing](CONTRIBUTING.md) to report bugs or propose changes. Use [Secu
 
 LeonidaCord's original code is available under the [MIT License](LICENSE). See [Third-party notices](THIRD_PARTY_NOTICES.md) for VISE attribution and artwork.
 
-LeonidaCord is an independent project. Grand Theft Auto VI, Discord, LarpCity, Vodka, LarpMoreBetter, and VISE are separate projects or products. Bring your own game and launcher installation.
+LeonidaCord is an independent project. Grand Theft Auto VI, Discord, LarpCity, Vodka, LarpMoreBetter, Tequila, and VISE are separate projects or products. Bring your own game and launcher installation.

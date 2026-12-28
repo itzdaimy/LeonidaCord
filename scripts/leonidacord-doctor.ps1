@@ -2,15 +2,16 @@ param(
     [string]$LarpDirectory = $env:LEONIDACORD_DOCTOR_LARP,
     [string]$AppDirectory,
     [string]$VodkaDirectory = $env:LEONIDACORD_DOCTOR_VODKA,
-    [string]$LmbDirectory = $env:LEONIDACORD_DOCTOR_LMB
+    [string]$LmbDirectory = $env:LEONIDACORD_DOCTOR_LMB,
+    [string]$TequilaDirectory = $env:LEONIDACORD_DOCTOR_TEQUILA
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-Remove-Item Env:LEONIDACORD_DOCTOR_SCRIPT, Env:LEONIDACORD_DOCTOR_LARP, Env:LEONIDACORD_DOCTOR_VODKA, Env:LEONIDACORD_DOCTOR_LMB -ErrorAction SilentlyContinue
+Remove-Item Env:LEONIDACORD_DOCTOR_SCRIPT, Env:LEONIDACORD_DOCTOR_LARP, Env:LEONIDACORD_DOCTOR_VODKA, Env:LEONIDACORD_DOCTOR_LMB, Env:LEONIDACORD_DOCTOR_TEQUILA -ErrorAction SilentlyContinue
 
-if (@($LarpDirectory, $VodkaDirectory, $LmbDirectory | Where-Object { $_ }).Count -ne 1) {
+if (@($LarpDirectory, $VodkaDirectory, $LmbDirectory, $TequilaDirectory | Where-Object { $_ }).Count -ne 1) {
     throw 'Open LeonidaCord Doctor from your launcher folder.'
 }
 if ($VodkaDirectory) {
@@ -25,6 +26,12 @@ if ($VodkaDirectory) {
     $runnerDirectory = Join-Path $LmbDirectory 'bin'
     $stateFile = 'lmb-install.json'
     $launcherArgument = @{ LmbDirectory = $LmbDirectory }
+} elseif ($TequilaDirectory) {
+    $launcherName = 'Tequila'
+    $launcherDirectory = $TequilaDirectory
+    $runnerDirectory = $TequilaDirectory
+    $stateFile = 'tequila-install.json'
+    $launcherArgument = @{ TequilaDirectory = $TequilaDirectory }
 } else {
     $launcherName = 'LarpCity'
     $launcherDirectory = $LarpDirectory
@@ -84,6 +91,15 @@ function Test-DiscordPipe {
     return $false
 }
 
+function Test-TequilaPresence {
+    try {
+        $config = [IO.File]::ReadAllText((Join-Path $env:APPDATA 'app.tequila.launcher\launcher-config.json')) | ConvertFrom-Json
+        return $config.discord.enabled -eq $true
+    } catch {
+        return $false
+    }
+}
+
 function Get-RecentEvents {
     $log = Join-Path $AppDirectory 'LeonidaCord.log'
     if (-not [IO.File]::Exists($log)) { return }
@@ -92,7 +108,7 @@ function Get-RecentEvents {
         $time = $Matches[1]
         $event = switch -Regex ($Matches[2]) {
             '^Attached to runner PID ' { 'Attached to runner.' }
-            '^Matching Larp runner did not start|^Invalid launcher process identity|^The original Larp launcher process is unavailable|^Configured Larp executable is unavailable|^Invalid (Vodka|LarpMoreBetter) runner process identity|^Configured (Vodka|LarpMoreBetter) executable is unavailable|^The original (Vodka|LarpMoreBetter) runner process is unavailable' { 'Could not attach to runner.' }
+            '^Matching Larp runner did not start|^Invalid launcher process identity|^The original Larp launcher process is unavailable|^Configured Larp executable is unavailable|^Invalid (Vodka|LarpMoreBetter|Tequila) runner process identity|^Configured (Vodka|LarpMoreBetter|Tequila) executable is unavailable|^The original (Vodka|LarpMoreBetter|Tequila) runner process is unavailable' { 'Could not attach to runner.' }
             '^Discord acknowledged Rich Presence\.$' { 'Discord acknowledged Rich Presence.' }
             '^Discord RPC unavailable\.' { 'Discord RPC unavailable.' }
             '^Runner session ended\.' { 'Runner session ended.' }
@@ -134,6 +150,14 @@ function Get-Checks($Settings, $Events) {
         $config = Join-Path $LmbDirectory 'lmb.toml'
         if ([IO.File]::Exists($config) -and [IO.File]::ReadAllText($config) -match '(?m)^\s*clean_launch\s*=\s*true\b') {
             Check WARN 'Clean Session' 'LarpMoreBetter skips every mod while Clean Session is on. Turn it off in the Mods tab to share your activity.'
+        }
+    }
+    if ($TequilaDirectory) {
+        if ([IO.File]::Exists((Join-Path $TequilaDirectory 'mods\all-off.txt'))) {
+            Check WARN 'Mods switch' 'All mods are off in Tequila. Turn them back on in the Mods page to share your activity.'
+        }
+        if (Test-TequilaPresence) {
+            Check WARN 'Tequila presence' "Tequila's own Discord Rich Presence is on, so Discord can show two cards. Turn it off in Settings > Game & Paths."
         }
     }
 
@@ -214,7 +238,7 @@ function Invoke-DiscordTest {
     $created = $false
     $guard = [Threading.Mutex]::new($false, 'Local\LeonidaCord-1580938487501168728', [ref]$created)
     try {
-        if (-not $created -or (Get-Process -Name 'larp', 'larp-znver5', 'larp-alderlake', 'vodka' -ErrorAction SilentlyContinue)) {
+        if (-not $created -or (Get-Process -Name 'larp', 'larp-znver5', 'larp-alderlake', 'vodka', 'tequila' -ErrorAction SilentlyContinue)) {
             Write-Host 'Close the game and wait for LeonidaCord to exit before testing Discord.'
             return 'Skipped while the game or the companion was active.'
         }

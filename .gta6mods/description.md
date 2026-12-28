@@ -1,4 +1,4 @@
-LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play through LarpCity, Vodka, or LarpMoreBetter on Windows. Set it up once, then use your usual launcher. Discord shows the game title, artwork, and how long you've been playing.
+LeonidaCord shows Grand Theft Auto VI on your Discord profile when you play through LarpCity, Vodka, LarpMoreBetter, or Tequila on Windows. Set it up once, then use your usual launcher. Discord shows the game title, artwork, and how long you've been playing.
 
 - Starts in the background and clears its activity when the game closes.
 - Restores the same session timer if you restart Discord while playing.

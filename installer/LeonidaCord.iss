@@ -7,7 +7,7 @@
 [Setup]
 AppId={{703ECB6E-E526-4AE2-A86F-69609C146E65}
 AppName=LeonidaCord
-AppVersion=1.1.0
+AppVersion=1.1.1
 DefaultDirName={localappdata}\Programs\LeonidaCord
 DefaultGroupName=LeonidaCord
 DisableDirPage=yes
@@ -67,6 +67,7 @@ var
   LarpPage: TInputDirWizardPage;
   VodkaPage: TInputDirWizardPage;
   LmbPage: TInputDirWizardPage;
+  TequilaPage: TInputDirWizardPage;
   IntegrationError: String;
 
 function QuoteArgument(Value: String): String;
@@ -93,6 +94,8 @@ begin
       Params := Params + ' -VodkaDirectory ' + QuoteArgument(Trim(VodkaPage.Values[0]));
     if LauncherPage.Values[2] then
       Params := Params + ' -LmbDirectory ' + QuoteArgument(Trim(LmbPage.Values[0]));
+    if LauncherPage.Values[3] then
+      Params := Params + ' -TequilaDirectory ' + QuoteArgument(Trim(TequilaPage.Values[0]));
   end;
 
   if not ExecAndCaptureOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
@@ -120,6 +123,7 @@ begin
   LauncherPage.Add('Larp');
   LauncherPage.Add('Vodka');
   LauncherPage.Add('LarpMoreBetter');
+  LauncherPage.Add('Tequila');
 
   LarpPage := CreateInputDirPage(LauncherPage.ID, 'Select your Larp folder',
     'Choose the folder you launch GTA VI from.',
@@ -147,19 +151,29 @@ begin
   if LmbPage.Values[0] = '' then
     LmbPage.Values[0] := GetPreviousData('LmbFolder', '');
   LauncherPage.Values[2] := LmbPage.Values[0] <> '';
+
+  TequilaPage := CreateInputDirPage(LmbPage.ID, 'Select your Tequila folder',
+    'Choose the folder that contains your Tequila installation.',
+    'Select the folder containing tequila.exe and tequila-launcher.exe.', False, '');
+  TequilaPage.Add('Tequila folder');
+  TequilaPage.Values[0] := ExpandConstant('{param:TEQUILA|}');
+  if TequilaPage.Values[0] = '' then
+    TequilaPage.Values[0] := GetPreviousData('TequilaFolder', '');
+  LauncherPage.Values[3] := TequilaPage.Values[0] <> '';
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   Result := ((PageID = LarpPage.ID) and not LauncherPage.Values[0]) or
     ((PageID = VodkaPage.ID) and not LauncherPage.Values[1]) or
-    ((PageID = LmbPage.ID) and not LauncherPage.Values[2]);
+    ((PageID = LmbPage.ID) and not LauncherPage.Values[2]) or
+    ((PageID = TequilaPage.ID) and not LauncherPage.Values[3]);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := (CurPageID <> LauncherPage.ID) or LauncherPage.Values[0] or
-    LauncherPage.Values[1] or LauncherPage.Values[2];
+    LauncherPage.Values[1] or LauncherPage.Values[2] or LauncherPage.Values[3];
   if not Result then
     SuppressibleMsgBox('Choose at least one launcher.', mbError, MB_OK, IDOK);
 end;
@@ -180,6 +194,11 @@ begin
       Result := Result + NewLine + NewLine;
     Result := Result + 'LarpMoreBetter folder' + NewLine + Space + LmbPage.Values[0];
   end;
+  if LauncherPage.Values[3] then begin
+    if Result <> '' then
+      Result := Result + NewLine + NewLine;
+    Result := Result + 'Tequila folder' + NewLine + Space + TequilaPage.Values[0];
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -196,6 +215,10 @@ begin
     Result := 'Select the LarpMoreBetter folder containing larp-launcher.exe.';
     Exit;
   end;
+  if LauncherPage.Values[3] and (Trim(TequilaPage.Values[0]) = '') then begin
+    Result := 'Select the Tequila folder containing tequila.exe and tequila-launcher.exe.';
+    Exit;
+  end;
   ExtractTemporaryFile('manage-hook.ps1');
   ExtractTemporaryFile('leonidacord.example.ini');
   ExtractTemporaryFile('leonidacord-doctor.exe');
@@ -204,7 +227,7 @@ begin
 #ifdef BundleVise
   ExtractTemporaryFile('LeonidaCordVise.asi');
 #endif
-  if LauncherPage.Values[1] or LauncherPage.Values[2] then
+  if LauncherPage.Values[1] or LauncherPage.Values[2] or LauncherPage.Values[3] then
     ExtractTemporaryFile('LeonidaCordVodka.dll');
   Result := RunHookTool('Check', ExpandConstant('{tmp}'));
 end;
@@ -258,6 +281,10 @@ begin
     SetPreviousData(PreviousDataKey, 'LmbFolder', LmbPage.Values[0])
   else
     SetPreviousData(PreviousDataKey, 'LmbFolder', '');
+  if LauncherPage.Values[3] then
+    SetPreviousData(PreviousDataKey, 'TequilaFolder', TequilaPage.Values[0])
+  else
+    SetPreviousData(PreviousDataKey, 'TequilaFolder', '');
 end;
 
 function InitializeUninstall: Boolean;

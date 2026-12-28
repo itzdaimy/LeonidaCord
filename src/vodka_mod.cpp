@@ -39,13 +39,14 @@ DWORD WINAPI startCompanion(void* module) noexcept {
         const auto freeArguments = [](wchar_t** argv) { LocalFree(argv); };
         const std::unique_ptr<wchar_t*, decltype(freeArguments)> argv(
             CommandLineToArgvW(GetCommandLineW(), &argc), freeArguments);
-        if (!argv || argc < 3 || std::wstring_view(argv.get()[1]) != L"run" ||
+        const auto runner = runnerPath();
+        const bool tequila = _wcsicmp(runner.filename().c_str(), L"tequila.exe") == 0;
+        if (!tequila && (!argv || argc < 3 || std::wstring_view(argv.get()[1]) != L"run" ||
             _wcsicmp(std::filesystem::path(argv.get()[2]).filename().c_str(),
-                     L"game_scarlett_master.exe") != 0) {
+                     L"game_scarlett_master.exe") != 0)) {
             return 0;
         }
 
-        const auto runner = runnerPath();
         auto config = modulePath(static_cast<HMODULE>(module));
         FILETIME created{}, exited{}, kernel{}, user{};
         if (runner.empty() || config.empty() ||
@@ -66,8 +67,8 @@ DWORD WINAPI startCompanion(void* module) noexcept {
         const auto timestamp = (static_cast<std::uint64_t>(created.dwHighDateTime) << 32) |
             created.dwLowDateTime;
         const bool vodka = _wcsicmp(runner.filename().c_str(), L"vodka.exe") == 0;
-        auto command = L"\"" + companion + (vodka ? L"\" --vodka " : L"\" --lmb ") +
-            std::to_wstring(GetCurrentProcessId()) +
+        const auto mode = tequila ? L"--tequila " : vodka ? L"--vodka " : L"--lmb ";
+        auto command = L"\"" + companion + L"\" " + mode + std::to_wstring(GetCurrentProcessId()) +
             L" " + std::to_wstring(timestamp) + L" \"" + runner.native() + L"\"";
         const auto directory = std::filesystem::path(companion).parent_path();
         STARTUPINFOW startup{};

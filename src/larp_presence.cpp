@@ -7,6 +7,7 @@
 #include "discord_presence.h"
 #include "presence_settings.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cwchar>
@@ -37,6 +38,7 @@ constexpr std::uint64_t unixEpochFileTime = 116444736000000000;
 constexpr std::uint64_t fileTimeTicksPerSecond = 10000000;
 constexpr DWORD processAccess = PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE;
 constexpr auto runnerStartupTimeout = 20s;
+constexpr auto handoverTimeout = 5s;
 constexpr auto publishTimeout = 10s;
 constexpr auto retryInterval = 5s;
 constexpr auto refreshInterval = 15s;
@@ -63,6 +65,19 @@ struct Runner {
     WinHandle process;
     DWORD pid;
     std::uint64_t created;
+};
+
+struct ModLauncher {
+    std::wstring_view mode;
+    const char* name;
+    std::wstring_view runner;
+    std::wstring_view runnerFolder;
+};
+
+constexpr ModLauncher modLaunchers[] = {
+    {L"--vodka", "Vodka", L"vodka.exe", L""},
+    {L"--lmb", "LarpMoreBetter", L"larp", L"bin"},
+    {L"--tequila", "Tequila", L"tequila.exe", L"native"},
 };
 
 struct UnmapGameplay {
@@ -371,8 +386,15 @@ void followSession(const Runner& runner, const std::filesystem::path& settingsPa
 
 int managePresence(const Runner& runner, const std::filesystem::path& directory, std::ostream& log) {
     const auto mutexName = L"Local\\LeonidaCord-" + std::to_wstring(leonidaCordAppId);
+    const auto deadline = Clock::now() + handoverTimeout;
     WinHandle instance(CreateMutexW(nullptr, FALSE, mutexName.c_str()));
-    const auto mutexError = GetLastError();
+    auto mutexError = GetLastError();
+    while (instance && mutexError == ERROR_ALREADY_EXISTS && Clock::now() < deadline) {
+        instance.reset();
+        std::this_thread::sleep_for(200ms);
+        instance.reset(CreateMutexW(nullptr, FALSE, mutexName.c_str()));
+        mutexError = GetLastError();
+    }
     if (!instance || mutexError == ERROR_ALREADY_EXISTS) {
         record(log, "Presence is already managed or the session guard could not be created.");
         return instance ? 0 : 1;
@@ -418,13 +440,17 @@ int runLarp(wchar_t** argv, bool nativeIdentity, std::ostream& log) {
     return managePresence(*runner, runnerPath.parent_path().parent_path(), log);
 }
 
-int runModdedLauncher(wchar_t** argv, bool vodka, std::ostream& log) {
-    const auto launcher = vodka ? "Vodka" : "LarpMoreBetter";
+std::filesystem::path launcherFolder(const ModLauncher& launcher, const std::filesystem::path& runnerPath) {
+    const auto folder = runnerPath.parent_path();
+    return _wcsicmp(folder.filename().c_str(), launcher.runnerFolder.data()) == 0 ? folder.parent_path() : folder;
+}
+
+int runModdedLauncher(wchar_t** argv, const ModLauncher& launcher, std::ostream& log) {
     std::uint64_t id = 0;
     std::uint64_t created = 0;
     if (!parsePositiveInteger(argv[2], id) || id > std::numeric_limits<DWORD>::max() ||
         !parsePositiveInteger(argv[3], created) || created < unixEpochFileTime) {
-        record(log, std::format("Invalid {} runner process identity.", launcher));
+        record(log, std::format("Invalid {} runner process identity.", launcher.name));
         return 2;
     }
 
@@ -432,10 +458,8 @@ int runModdedLauncher(wchar_t** argv, bool vodka, std::ostream& log) {
     const std::filesystem::path runnerPath(argv[4]);
     const auto expected = std::filesystem::canonical(runnerPath, pathError);
     const auto runnerName = runnerPath.filename();
-    const bool expectedName = vodka ? _wcsicmp(runnerName.c_str(), L"vodka.exe") == 0
-                                    : _wcsnicmp(runnerName.c_str(), L"larp", 4) == 0;
-    if (pathError || !expectedName) {
-        record(log, std::format("Configured {} executable is unavailable.", launcher));
+    if (pathError || _wcsnicmp(runnerName.c_str(), launcher.runner.data(), launcher.runner.size()) != 0) {
+        record(log, std::format("Configured {} executable is unavailable.", launcher.name));
         return 2;
     }
 
@@ -443,13 +467,12 @@ int runModdedLauncher(wchar_t** argv, bool vodka, std::ostream& log) {
     WinHandle process(OpenProcess(processAccess, FALSE, pid));
     if (!process || creationTime(process.get()) != created || !hasExpectedImage(process.get(), expected) ||
         WaitForSingleObject(process.get(), 0) != WAIT_TIMEOUT) {
-        record(log, std::format("The original {} runner process is unavailable.", launcher));
+        record(log, std::format("The original {} runner process is unavailable.", launcher.name));
         return 1;
     }
 
     const Runner runner{std::move(process), pid, created};
-    const auto runnerDirectory = runnerPath.parent_path();
-    return managePresence(runner, vodka ? runnerDirectory : runnerDirectory.parent_path(), log);
+    return managePresence(runner, launcherFolder(launcher, runnerPath), log);
 }
 
 }  // namespace
@@ -461,8 +484,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         return 2;
     }
     const std::wstring_view mode = argc > 1 ? argv.get()[1] : L"";
-    const bool vodka = mode == L"--vodka";
-    const bool modded = vodka || mode == L"--lmb";
+    const auto launcher = std::ranges::find(modLaunchers, mode, &ModLauncher::mode);
+    const bool modded = launcher != std::end(modLaunchers);
     if (argc != (modded ? 5 : 4)) {
         return 2;
     }
@@ -470,7 +493,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const auto directory = std::filesystem::path(argv.get()[0]).parent_path();
     std::ofstream log(directory / "LeonidaCord.log", std::ios::app);
     try {
-        return modded ? runModdedLauncher(argv.get(), vodka, log)
+        return modded ? runModdedLauncher(argv.get(), *launcher, log)
                       : runLarp(argv.get(), mode == L"--larp", log);
     } catch (const std::exception& error) {
         record(log, std::format("Presence stopped: {}", error.what()));

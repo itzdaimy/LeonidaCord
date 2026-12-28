@@ -25,7 +25,7 @@ With no argument, the batch file uses `..\GTAVI+\vise\sdk` if it finds `include\
 | Output | Basic build | Build with VISE SDK |
 | --- | --- | --- |
 | Background companion | `bin\build-basic\Release\LeonidaCord.exe` | `bin\build\Release\LeonidaCord.exe` |
-| Vodka and LarpMoreBetter mod | `bin\build-basic\Release\LeonidaCordVodka.dll` | `bin\build\Release\LeonidaCordVodka.dll` |
+| Vodka, LarpMoreBetter, and Tequila mod | `bin\build-basic\Release\LeonidaCordVodka.dll` | `bin\build\Release\LeonidaCordVodka.dll` |
 | Discord test tool | `bin\build-basic\Release\LeonidaCordPresence.exe` | `bin\build\Release\LeonidaCordPresence.exe` |
 | Doctor | `bin\build-basic\Release\leonidacord-doctor.exe` | `bin\build\Release\leonidacord-doctor.exe` |
 | Gameplay add-on | | `bin\build\Release\LeonidaCordVise.asi` |
@@ -58,7 +58,7 @@ The arguments are the Discord application ID, artwork key or image URL, and dura
 
 ## Manual checklist
 
-Use disposable launcher installations for setup tests. Record the LeonidaCord build and setup variant, the LarpCity build from `BUILD.txt` or the Vodka or LarpMoreBetter version, the Series X or Series S profile, the GTA VI build, and the VISE version or its absence.
+Use disposable launcher installations for setup tests. Record the LeonidaCord build and setup variant, the LarpCity build from `BUILD.txt` or the Vodka, LarpMoreBetter, or Tequila version, the Series X or Series S profile, the GTA VI build, and the VISE version or its absence.
 
 | Area | Verify |
 | --- | --- |
@@ -69,7 +69,8 @@ Use disposable launcher installations for setup tests. Record the LeonidaCord bu
 | Setup lifecycle | Install, repair, move to another test folder, and uninstall. Verify the installer manages its own hook and add-on, preserves edits to `leonidacord.ini`, and leaves existing personal script content and other plugins in place. |
 | Vodka | Select Vodka alone, then select both launchers with separate folders. In a disposable Vodka installation, check that shader preparation leaves Discord idle, Play starts presence, and quitting clears it. Disable the mod in Vodka and verify that reinstall preserves the disabled state and uninstall removes the managed files. |
 | LarpMoreBetter | In a disposable copy, press Play and check that presence starts and clears on exit. Disable the mod and the add-on in the **Mods** tab, rerun Setup, and verify that both stay disabled. Turn on **Clean Session** and check that Doctor reports it. Uninstall and verify that other mods remain. |
-| Doctor | Run Doctor in `Larp\bin` and beside `vodka.exe` and `larp-launcher.exe`. Check diagnostics, repair a managed test file, test Discord, and open the report ZIP. Restore default settings and confirm the backup matches the previous INI. |
+| Tequila | In a disposable copy, play once in Classic and once in Native. Check that preparing shaders leaves Discord idle and that the card starts and clears with the game. Restart the game from the F1 menu and check that the card returns. Disable the mod in the **Mods** page, rerun Setup, and verify that it stays in `mods\disabled`. |
+| Doctor | Run Doctor in `Larp\bin` and beside `vodka.exe`, `larp-launcher.exe`, and `tequila.exe`. Check diagnostics, repair a managed test file, test Discord, and open the report ZIP. Restore default settings and confirm the backup matches the previous INI. |
 | Older settings | Run setup over a customized INI and check that it appends the missing options and explanations after the original contents. Verify that an existing `text = on` or `text = off` choice still applies. Rerun setup and verify that the INI is byte-for-byte identical. |
 
 ## Package a release

@@ -44,7 +44,7 @@ jobs:
           $installers = @'
           ## Which installer should I download?
 
-          Both installers support LarpCity, Vodka, and LarpMoreBetter on Windows x64.
+          Both installers support LarpCity, Vodka, LarpMoreBetter, and Tequila on Windows x64.
 
           | Installer | What it includes |
           | --- | --- |

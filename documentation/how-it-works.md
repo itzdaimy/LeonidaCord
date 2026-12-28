@@ -25,6 +25,8 @@ Vodka loads `LeonidaCordVodka.dll` for game execution through its native mod loa
 
 LarpMoreBetter uses the same DLL, installed as `mods\LeonidaCord.dll`. Its runner is `bin\larp.exe` or a CPU-specific build such as `bin\larp-znver5.exe`, and it loads every DLL in the root `mods` folder just before the game starts. The companion reads `leonidacord.ini` from the folder above `bin`. The launcher keeps the runner and its child processes in one Windows job and closes it when the game exits, so the companion can be stopped before it logs the end of the session. Discord drops the activity when the pipe closes. [LarpMoreBetter mod loader](https://github.com/larp-more-better/larp-more-better/blob/v0.8.1/apps/larp/src/mods.rs)
 
+Tequila also uses that DLL as `mods\LeonidaCord.dll`. Classic runs the game in `tequila.exe`. Native runs it in `native\tequila.exe`, which starts without the `run` arguments, so the DLL recognizes Tequila by its runner name. Both load the `mods` folder beside the main `tequila.exe` and only for a game session, which keeps shader preparation off Discord. The companion reads `leonidacord.ini` from the main folder in both modes. When the game restarts itself, the new companion waits up to five seconds for the previous one to finish. [Classic mod loader](https://github.com/recompdev/tequila/blob/v0.8.1/apps/larp/src/mods.rs) · [Native mod loader](https://github.com/recompdev/tequila/blob/v0.8.1/native/crates/tequila-pc/src/mods.rs)
+
 ## Discord IPC
 
 The companion opens one of Discord's local named pipes, `\\.\pipe\discord-ipc-0` through `discord-ipc-9`. It sends the public Discord application ID in the handshake, waits for `READY`, and publishes with `SET_ACTIVITY`. The activity contains the game name and can include artwork, a small icon, a start timestamp, and the `details` and `state` gameplay fields. The [Discord test tool](building-and-testing.md#test-discord-without-the-game) uses the same IPC implementation. [Discord RPC reference](https://github.com/discord/discord-api-docs/blob/main/developers/topics/rpc.mdx#set_activity)
@@ -38,7 +40,7 @@ Activity responses are matched by nonce. The companion allows up to 10 seconds f
 | [`scripts/larp-user.ps1`](../scripts/larp-user.ps1) | Startup block embedded in the selected runner's `user.ps1` |
 | [`src/larp_presence.cpp`](../src/larp_presence.cpp) | Runner identity and presence lifecycle |
 | [`src/presence_settings.cpp`](../src/presence_settings.cpp) | INI validation and gameplay text formatting |
-| [`src/vodka_mod.cpp`](../src/vodka_mod.cpp) | Native mod for Vodka and LarpMoreBetter that starts the companion |
+| [`src/vodka_mod.cpp`](../src/vodka_mod.cpp) | Native mod for Vodka, LarpMoreBetter, and Tequila that starts the companion |
 | [`src/discord_presence.cpp`](../src/discord_presence.cpp) | Discord IPC framing, handshake, publish acknowledgement, and clear |
 | [`src/presence.cpp`](../src/presence.cpp) | Console tool for testing Discord independently |
 | [`src/vise_gameplay.cpp`](../src/vise_gameplay.cpp) | VISE tick callback and read-only gameplay sampling |
